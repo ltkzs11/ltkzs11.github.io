@@ -1,28 +1,85 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>风过无声</title>
-<link rel="stylesheet" href="realm.css">
-<script src="realm.js" defer></script>
-<header><nav aria-label="场景">
-<a href="#rain">影境</a><a href="#snow">风雪</a><a href="#tide">黑洞</a><a href="#gate">神之门</a><a href="#dune">沙丘</a><a href="#works">作品</a>
-</nav><button id="motion" aria-label="暂停动态" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button></header>
+<link rel="icon" href="favicon.ico">
+<link rel="preload" as="image" href="film/coast.webp">
+<link rel="stylesheet" href="film.css">
+<script defer src="horizon.js"></script>
+<script defer src="film.js"></script>
+</head>
+<body>
+<a href="#works" class="skip">直接查看记忆锚点</a>
 <main>
-<section id="gallery" aria-label="场景画廊" data-scene="rain">
-<canvas aria-hidden="true"></canvas>
-<h1 id="scene" class="sr">影境武林</h1>
-<button id="resonance" aria-label="激起引力波"></button>
-<a id="pull" href="#snow" draggable="false" aria-label="拉灯切换场景"><span></span></a>
-<a id="seal" href="#dune" aria-label="穿过神之门"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 57V8M32 39C14 38 13 23 11 13c12 2 22 9 21 26Zm0 0c18-1 19-16 21-26-12 2-22 9-21 26ZM23 47q9-8 18 0M26 10l6-5 6 5"/></svg></a>
+<section id="gallery" data-scene="room" aria-label="风过无声">
+<div class="shot room" data-id="room">
+  <div class="window">
+    <img class="view" src="film/coast.webp" alt="" fetchpriority="high">
+    <div class="glass"></div>
+    <i></i><i></i><i></i>
+  </div>
+  <div class="floor"></div>
+  <div class="drape left"></div><div class="drape right"></div>
+  <canvas aria-hidden="true"></canvas>
+  <h1>海景房</h1>
+  <a id="pull" href="#rain" draggable="false" aria-label="拉下灯绳进入影境">
+    <span class="thread"></span><span class="cap"></span><span class="ring"></span>
+  </a>
+</div>
+<div class="shot rain" data-id="rain" hidden>
+  <img class="view" src="film/pass.webp" alt="">
+  <canvas aria-hidden="true"></canvas>
+  <h1>影境</h1>
+</div>
+<div class="shot snow" data-id="snow" hidden>
+  <img class="view" src="film/field.webp" alt="">
+  <canvas aria-hidden="true"></canvas>
+  <h1>风雪原</h1>
+</div>
+<div class="shot tide" data-id="tide" hidden>
+  <canvas id="gravity" aria-hidden="true"></canvas>
+  <canvas aria-hidden="true"></canvas>
+  <h1>视界</h1>
+  <button id="resonance" aria-label="靠近黑洞"></button>
+</div>
+<div class="shot gate" data-id="gate" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <h1>神之门</h1>
+  <a id="seal" href="#dune" aria-label="穿过神之门"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 57V8M32 39C14 38 13 23 11 13c12 2 22 9 21 26Zm0 0c18-1 19-16 21-26-12 2-22 9-21 26ZM23 47q9-8 18 0M26 10l6-5 6 5"/></svg></a>
+</div>
+<div class="shot dune" data-id="dune" hidden>
+  <div class="desert">
+    <img src="film/amber.webp" alt="">
+    <div class="binary"><img src="film/sun.webp" alt=""><img src="film/ember.webp" alt=""></div>
+    <img src="film/ridge.webp" alt="">
+  </div>
+  <canvas aria-hidden="true"></canvas>
+  <h1>双星落</h1>
+</div>
+<div id="shutter"></div>
+<a class="next" href="#rain" aria-label="下一幕">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</a>
 </section>
-<section id="works">
-<article><h2>记忆锚点</h2><p class="course">人工智能导论课程作业</p>
-<p>我常在观看记录里找一条旧视频，记得其中一个画面，却想不起标题。「记忆锚点」由此而来。它用中文图文模型检索短片库，把记忆中的画面描述匹配到视频和具体时间。</p>
-<a class="project" href="./memory-anchor/">打开测试版 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
-<figure><img src="assets/memory-still.jpg" alt="夜间街道上的发光招牌" loading="lazy"><figcaption>《Tears of Steel》节选，00:18。Blender Foundation，CC BY 3.0。</figcaption></figure></article>
-<footer><a href="https://github.com/ltkzs11">ltkzs11</a></footer>
+<section id="works" tabindex="-1">
+<article>
+<p class="course">人工智能导论课程项目</p>
+<h2>记忆锚点</h2>
+<p>我常常记得视频里的一个画面，却想不起标题。比如，只记得有个人沿着河岸走。这句话在观看记录里很难搜到，因为标题和标签里可能压根没提到河岸。</p>
+<p>我在人工智能导论课上做了一个视频检索工具。输入记得的画面，它会帮你找出可能看过的短片，并定位到相应的几秒钟。</p>
+<a class="project" href="./memory-anchor/">试用视频检索 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+<h3>从一句话定位到一帧</h3>
+<p>我把短片按时间抽帧，保留每帧在原视频中的位置。Chinese-CLIP 把图像和中文描述转换为可以比较的向量。搜索时，系统按相似度找出候选画面，再把结果指回对应的视频和时间点。</p>
+<figure><img src="assets/memory-still.jpg" alt="夜间街道上的发光招牌" loading="lazy"><figcaption>Tears of Steel，00:18，Blender Foundation，CC BY 3.0</figcaption></figure>
+<h3>怎么测试</h3>
+<p>先看几条样片，切到搜索页，再凭印象描述一个瞬间。可以把同一幕换两种说法，比较排在前面的结果和跳转的时间。人物、物件和场景都可以试。涉及动作的先后顺序时，单帧检索容易误判。</p>
+<p>网页版只检索内置的 14 条样片。首次搜索需要在浏览器中加载约 90 MB 的模型文件。</p>
+</article>
+<footer><a href="#room">回到海景房</a><a href="film/credits.txt">影像来源</a><a href="https://github.com/ltkzs11">ltkzs11</a></footer>
 </section>
 </main>
-<!-- Pause and ArrowUpRight graphic paths from Lucide (ISC), derived from Feather (MIT). -->
+<!-- ChevronDown and ArrowUpRight from Lucide, see assets/LUCIDE-LICENSE.txt -->
+</body>
 </html>
