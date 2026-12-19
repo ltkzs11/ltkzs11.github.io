@@ -1,77 +1,28 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#d9ddd8">
-  <meta name="description" content="风雪、余光、黑潮。一些留在记忆里的画面。">
-  <title>风过无声</title>
-  <link rel="stylesheet" href="still.css">
-  <script src="still.js" defer></script>
-</head>
-<body>
-  <a class="skip" href="#works">跳到作品</a>
-  <header class="rail">
-    <a class="wordmark" href="#snow">风过无声</a>
-    <nav aria-label="章节">
-      <a href="#snow" aria-current="location">风雪</a>
-      <a href="#grace">余光</a>
-      <a href="#tide">黑潮</a>
-      <a href="#works">作品</a>
-    </nav>
-    <button id="motion" type="button" aria-pressed="false">暂停动态</button>
-  </header>
-  <main>
-    <section class="chapter snow" id="snow" aria-labelledby="snow-title">
-      <div class="stage">
-        <img class="mountain" src="assets/huangshan-mist.jpg" alt="" fetchpriority="high">
-        <div class="ink-wash" aria-hidden="true"></div>
-        <canvas aria-hidden="true"></canvas>
-        <div class="scene-copy">
-          <p class="folio">壹 <i></i> 山外</p>
-          <h1 id="snow-title">风过<br>无声</h1>
-        </div>
-        <button class="action" data-action="snow" type="button">听风 <span>↗</span></button>
-        <a class="down" href="#grace">下卷 <span>↓</span></a>
-      </div>
-    </section>
-    <section class="chapter grace" id="grace" aria-labelledby="grace-title">
-      <div class="stage">
-        <canvas aria-hidden="true"></canvas>
-        <div class="scene-copy">
-          <p class="folio">贰 <i></i> 石门</p>
-          <h2 id="grace-title">余光</h2>
-        </div>
-        <button class="beacon" data-action="grace" type="button"><span></span>点亮印记</button>
-        <a class="down" href="#tide">下卷 <span>↓</span></a>
-      </div>
-    </section>
-    <section class="chapter tide" id="tide" aria-labelledby="tide-title">
-      <div class="stage">
-        <canvas aria-hidden="true"></canvas>
-        <h2 id="tide-title" class="sr">黑潮</h2>
-        <button class="action" data-action="tide" type="button">留一道回声 <span>↗</span></button>
-        <a class="down" href="#works">下卷 <span>↓</span></a>
-      </div>
-    </section>
-    <section class="works" id="works" aria-labelledby="works-title">
-      <div class="works-copy">
-        <p class="folio">人工智能导论 · 课程作业</p>
-        <h2 id="works-title">记忆锚点</h2>
-        <p class="description">灵感来自我翻观看记录的经历：常常记得某个镜头，却想不起视频标题。「记忆锚点」让人用自己记得的画面描述，在短片库里找回视频，并跳到相关片段。</p>
-        <a class="project" href="./memory-anchor/">打开测试版 <span aria-hidden="true">↗</span></a>
-      </div>
-      <figure><img src="assets/memory-still.jpg" alt="黑夜的街道上亮着紫色和绿色的招牌" loading="lazy"><figcaption>《Tears of Steel》节选 · 00:18</figcaption></figure>
-      <footer>
-        <details><summary>素材与字体</summary>
-          <p>黄山摄影 <a href="https://commons.wikimedia.org/wiki/File:Huangshan_mist_20141109.jpg">颐园居</a> · 网页调色及裁切 · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>。<br>
-          项目剧照 <a href="https://mango.blender.org/">Blender Foundation</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>。<br>
-          字体 <a href="assets/fonts/OFL.txt">站酷小薇 · SIL OFL</a>。</p>
-        </details>
-        <a class="signature" href="https://github.com/ltkzs11">ltkzs11</a>
-      </footer>
-    </section>
-  </main>
-  <div id="announcement" class="sr" role="status"></div>
-</body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>风过无声</title>
+<link rel="stylesheet" href="realm.css">
+<script src="realm.js" defer></script>
+<header><nav aria-label="场景">
+<a href="#rain">影境</a><a href="#snow">风雪</a><a href="#tide">黑洞</a><a href="#gate">神之门</a><a href="#dune">沙丘</a><a href="#works">作品</a>
+</nav><button id="motion" aria-label="暂停动态" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button></header>
+<main>
+<section id="gallery" aria-label="场景画廊" data-scene="rain">
+<canvas aria-hidden="true"></canvas>
+<h1 id="scene" class="sr">影境武林</h1>
+<button id="resonance" aria-label="激起引力波"></button>
+<a id="pull" href="#snow" draggable="false" aria-label="拉灯切换场景"><span></span></a>
+<a id="seal" href="#dune" aria-label="穿过神之门"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 57V8M32 39C14 38 13 23 11 13c12 2 22 9 21 26Zm0 0c18-1 19-16 21-26-12 2-22 9-21 26ZM23 47q9-8 18 0M26 10l6-5 6 5"/></svg></a>
+</section>
+<section id="works">
+<article><h2>记忆锚点</h2><p class="course">人工智能导论课程作业</p>
+<p>我常在观看记录里找一条旧视频，记得其中一个画面，却想不起标题。「记忆锚点」由此而来。它用中文图文模型检索短片库，把记忆中的画面描述匹配到视频和具体时间。</p>
+<a class="project" href="./memory-anchor/">打开测试版 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+<figure><img src="assets/memory-still.jpg" alt="夜间街道上的发光招牌" loading="lazy"><figcaption>《Tears of Steel》节选，00:18。Blender Foundation，CC BY 3.0。</figcaption></figure></article>
+<footer><a href="https://github.com/ltkzs11">ltkzs11</a></footer>
+</section>
+</main>
+<!-- Pause and ArrowUpRight graphic paths from Lucide (ISC), derived from Feather (MIT). -->
 </html>
