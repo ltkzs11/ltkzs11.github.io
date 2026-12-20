@@ -1,11 +1,19 @@
-pass.webp: Huangshan mist, by 颐园居. Cropped, layered and recolored. CC BY-SA 4.0
-https://commons.wikimedia.org/wiki/File:Huangshan_mist_20141109.jpg
-https://creativecommons.org/licenses/by-sa/4.0/
+影像来源 · Image credits
+本页为非商业的致敬页面。以下游戏截图版权归各自权利人所有，仅作致敬展示，如有不妥请联系移除。
+All game screenshots below are the property of their respective owners and are used here as a non-commercial homage.
 
-Landscape photography, cropped and processed
-https://unsplash.com/license
-coast, floor, amber https://images.unsplash.com/photo-1475924156734-496f6cac6ec1
-field https://images.unsplash.com/photo-1464822759023-fed622ff2c3b
-field https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05
-ridge https://images.unsplash.com/photo-1509316785289-025f5b846b35
-stars https://images.unsplash.com/photo-1475274047050-1d0c0975c63e
+hotel.webp   Alan Wake 2 — © Remedy Entertainment / Epic Games Publishing
+             https://www.alanwake.com/
+bridge.webp  Phantom Blade Zero（影之刃零）— © S-GAME
+             https://store.steampowered.com/app/4115450/
+drift.webp   Ghost of Yōtei（羊蹄山之魂）— © Sony Interactive Entertainment / Sucker Punch Productions
+             https://blog.playstation.com/2024/09/24/ghost-of-yotei-is-coming-in-2025/
+maple.webp   Ghost of Tsushima（对马岛之魂）— © Sony Interactive Entertainment / Sucker Punch Productions
+             https://store.steampowered.com/app/2215430/
+vista.webp   Elden Ring（艾尔登法环）— © FromSoftware / Bandai Namco Entertainment
+             https://store.steampowered.com/app/1245620/
+
+coast.webp   Landscape photograph, Unsplash License
+             https://images.unsplash.com/photo-1475924156734-496f6cac6ec1
+
+「双星落」一幕为程序绘制，致敬《星球大战》（© Lucasfilm）中塔图因的双日落。

@@ -4,82 +4,158 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>风过无声</title>
+<meta name="description" content="ltkzs11 的个人主页。">
+<meta name="theme-color" content="#060708">
 <link rel="icon" href="favicon.ico">
 <link rel="preload" as="image" href="film/coast.webp">
-<link rel="stylesheet" href="film.css">
-<script defer src="horizon.js"></script>
-<script defer src="film.js"></script>
+<link rel="stylesheet" href="style.css">
+<script defer src="main.js"></script>
 </head>
 <body>
-<a href="#works" class="skip">直接查看记忆锚点</a>
+<a class="skip" href="#works">跳到作品</a>
+
+<header class="mast">
+  <a href="#room" class="mark"><span class="seal" aria-hidden="true">风</span><span>风过无声</span></a>
+</header>
+
+<!-- 赐福：右侧章节导航 -->
+<nav class="grace" aria-label="章节">
+  <a href="#room"  data-label="序 · 灯"></a>
+  <a href="#rain"  data-label="壹 · 烟雨"></a>
+  <a href="#snow"  data-label="贰 · 雪"></a>
+  <a href="#wind"  data-label="叁 · 风"></a>
+  <a href="#erd"   data-label="肆 · 金"></a>
+  <a href="#dune"  data-label="伍 · 双星落"></a>
+  <a href="#works" data-label="作品"></a>
+</nav>
+
 <main>
-<section id="gallery" data-scene="room" aria-label="风过无声">
-<div class="shot room" data-id="room">
-  <div class="window">
-    <img class="view" src="film/coast.webp" alt="" fetchpriority="high">
-    <div class="glass"></div>
-    <i></i><i></i><i></i>
+
+<!-- 序 · 灯 ─ 致敬《心灵杀手 2》的天使灯：拉一下，同一扇窗外换一个宇宙 -->
+<section id="room" class="scene" data-scene="room" data-world="0">
+  <div class="room-wall"></div>
+  <div class="window" aria-hidden="true">
+    <div class="pane">
+      <div class="world" data-w="0" style="--img:url(film/coast.webp)"></div>
+      <div class="world" data-w="1" style="--img:url(film/hotel.webp)"></div>
+      <div class="world" data-w="2" style="--img:url(film/bridge.webp)"></div>
+      <div class="world" data-w="3" style="--img:url(film/drift.webp)"></div>
+      <div class="world" data-w="4" style="--img:url(film/maple.webp)"></div>
+      <div class="world" data-w="5" style="--img:url(film/vista.webp)"></div>
+      <div class="world" data-w="6" data-slot="dune"></div>
+    </div>
+    <div class="mullion"></div>
+    <div class="sill"></div>
   </div>
-  <div class="floor"></div>
-  <div class="drape left"></div><div class="drape right"></div>
+  <div class="lamp" aria-hidden="true"><span class="flex"></span><span class="shade"></span><span class="cone"></span></div>
   <canvas aria-hidden="true"></canvas>
-  <h1>海景房</h1>
-  <a id="pull" href="#rain" draggable="false" aria-label="拉下灯绳进入影境">
-    <span class="thread"></span><span class="cap"></span><span class="ring"></span>
-  </a>
-</div>
-<div class="shot rain" data-id="rain" hidden>
-  <img class="view" src="film/pass.webp" alt="">
-  <canvas aria-hidden="true"></canvas>
-  <h1>影境</h1>
-</div>
-<div class="shot snow" data-id="snow" hidden>
-  <img class="view" src="film/field.webp" alt="">
-  <canvas aria-hidden="true"></canvas>
-  <h1>风雪原</h1>
-</div>
-<div class="shot tide" data-id="tide" hidden>
-  <canvas id="gravity" aria-hidden="true"></canvas>
-  <canvas aria-hidden="true"></canvas>
-  <h1>视界</h1>
-  <button id="resonance" aria-label="靠近黑洞"></button>
-</div>
-<div class="shot gate" data-id="gate" hidden>
-  <canvas aria-hidden="true"></canvas>
-  <h1>神之门</h1>
-  <a id="seal" href="#dune" aria-label="穿过神之门"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 57V8M32 39C14 38 13 23 11 13c12 2 22 9 21 26Zm0 0c18-1 19-16 21-26-12 2-22 9-21 26ZM23 47q9-8 18 0M26 10l6-5 6 5"/></svg></a>
-</div>
-<div class="shot dune" data-id="dune" hidden>
-  <div class="desert">
-    <img src="film/amber.webp" alt="">
-    <div class="binary"><img src="film/sun.webp" alt=""><img src="film/ember.webp" alt=""></div>
-    <img src="film/ridge.webp" alt="">
-  </div>
-  <canvas aria-hidden="true"></canvas>
-  <h1>双星落</h1>
-</div>
-<div id="shutter"></div>
-<a class="next" href="#rain" aria-label="下一幕">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-</a>
+  <button id="cord" aria-label="拉下灯绳，换一个世界">
+    <span class="chain"></span><span class="bead"></span>
+  </button>
+  <p class="typed" aria-live="polite"><span></span><i class="caret"></i></p>
+  <p class="hint">拉灯</p>
+  <a class="down" href="#rain" aria-label="向下"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
+  <div class="flash" aria-hidden="true"></div>
 </section>
+
+<!-- 壹 · 烟雨 ─ 影境：水墨、雨、雾 -->
+<section id="rain" class="scene" data-scene="rain">
+  <div class="still" style="--img:url(film/bridge.webp)"></div>
+  <canvas aria-hidden="true"></canvas>
+  <div class="verse right">
+    <h2>烟雨</h2>
+    <p>竹杖芒鞋轻胜马<br>一蓑烟雨任平生</p>
+    <span class="seal sm" aria-hidden="true">影</span>
+  </div>
+  <p class="nod">影之刃零</p>
+</section>
+
+<!-- 贰 · 雪 ─ 风雪刀客 -->
+<section id="snow" class="scene" data-scene="snow">
+  <div class="still" style="--img:url(film/drift.webp);--pos:30% 50%"></div>
+  <canvas aria-hidden="true"></canvas>
+  <div class="verse left">
+    <h2>雪</h2>
+    <p>欲将轻骑逐<br>大雪满弓刀</p>
+    <span class="seal sm" aria-hidden="true">刃</span>
+  </div>
+  <p class="nod">羊蹄山之魂</p>
+</section>
+
+<!-- 叁 · 风 ─ 引路之风：在画面上划动，风会转向 -->
+<section id="wind" class="scene" data-scene="wind">
+  <div class="still" style="--img:url(film/maple.webp)"></div>
+  <canvas aria-hidden="true"></canvas>
+  <div class="verse right">
+    <h2>风</h2>
+    <p>风生于地<br>起于青蘋之末</p>
+    <span class="seal sm" aria-hidden="true">道</span>
+  </div>
+  <p class="nod">对马岛之魂 · 划一下，风会转向</p>
+</section>
+
+<!-- 肆 · 金 ─ 黄金树的宏大与赐福之光 -->
+<section id="erd" class="scene" data-scene="erd">
+  <div class="still" style="--img:url(film/vista.webp);--pos:62% 50%"></div>
+  <canvas aria-hidden="true"></canvas>
+  <div class="vast">
+    <p class="kicker">Arise now, ye Tarnished</p>
+    <h2>赐 福</h2>
+  </div>
+  <p class="nod">艾尔登法环</p>
+</section>
+
+<!-- 伍 · 双星落 ─ 苍茫平原上的两轮落日，全程序绘制 -->
+<section id="dune" class="scene" data-scene="dune">
+  <canvas aria-hidden="true"></canvas>
+  <div class="verse center">
+    <h2>双星落</h2>
+    <p>大漠孤烟直 · 长河落日圆</p>
+  </div>
+  <p class="nod">星球大战</p>
+  <a class="down" href="#works" aria-label="看作品"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
+</section>
+
+<!-- 作品 -->
 <section id="works" tabindex="-1">
-<article>
-<p class="course">人工智能导论课程项目</p>
-<h2>记忆锚点</h2>
-<p>我常常记得视频里的一个画面，却想不起标题。比如，只记得有个人沿着河岸走。这句话在观看记录里很难搜到，因为标题和标签里可能压根没提到河岸。</p>
-<p>我在人工智能导论课上做了一个视频检索工具。输入记得的画面，它会帮你找出可能看过的短片，并定位到相应的几秒钟。</p>
-<a class="project" href="./memory-anchor/">试用视频检索 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
-<h3>从一句话定位到一帧</h3>
-<p>我把短片按时间抽帧，保留每帧在原视频中的位置。Chinese-CLIP 把图像和中文描述转换为可以比较的向量。搜索时，系统按相似度找出候选画面，再把结果指回对应的视频和时间点。</p>
-<figure><img src="assets/memory-still.jpg" alt="夜间街道上的发光招牌" loading="lazy"><figcaption>Tears of Steel，00:18，Blender Foundation，CC BY 3.0</figcaption></figure>
-<h3>怎么测试</h3>
-<p>先看几条样片，切到搜索页，再凭印象描述一个瞬间。可以把同一幕换两种说法，比较排在前面的结果和跳转的时间。人物、物件和场景都可以试。涉及动作的先后顺序时，单帧检索容易误判。</p>
-<p>网页版只检索内置的 14 条样片。首次搜索需要在浏览器中加载约 90 MB 的模型文件。</p>
-</article>
-<footer><a href="#room">回到海景房</a><a href="film/credits.txt">影像来源</a><a href="https://github.com/ltkzs11">ltkzs11</a></footer>
+  <header class="works-head">
+    <p class="kicker">Works</p>
+    <h2>作品</h2>
+  </header>
+
+  <article class="work">
+    <div class="work-meta">
+      <span class="no">01</span>
+      <p>人工智能导论 · 课程作业</p>
+      <p>2026</p>
+    </div>
+    <div class="work-body">
+      <h3>记忆锚点 <small>Memory Anchor</small></h3>
+      <p class="lede">用一句话描述记忆中的画面，找回看过的视频，并定位到具体时刻。</p>
+      <dl>
+        <dt>缘起</dt>
+        <dd>常记得某段视频里的一个镜头，却想不起标题、找不回出处。标题与标签往往不描述画面本身，按关键词检索无从下手。</dd>
+        <dt>原理</dt>
+        <dd>基于对比学习的图文跨模态检索。视频按时间抽帧并保留时间戳；Chinese-CLIP（ViT-B/16）将画面与中文描述映射到同一向量空间，按余弦相似度排序，返回最相近的片段与时间点。</dd>
+        <dt>实现</dt>
+        <dd>帧向量离线预计算；文本编码器经 8 位量化后在浏览器端运行，检索全程本地完成，无需服务器。</dd>
+        <dt>局限</dt>
+        <dd>单帧检索难以理解动作的先后顺序。演示版收录 14 条样片，首次检索需加载约 90 MB 模型。</dd>
+      </dl>
+      <figure><img src="assets/memory-still.jpg" alt="检索结果示例：夜间街道上的发光招牌" loading="lazy"><figcaption>Tears of Steel · 00:18 · Blender Foundation · CC BY 3.0</figcaption></figure>
+      <a class="go" href="./memory-anchor/">在线试用 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+    </div>
+  </article>
+
+  <footer class="foot">
+    <a href="#room">回到灯下</a>
+    <a href="film/credits.txt">影像来源</a>
+    <a href="https://github.com/ltkzs11">GitHub · ltkzs11</a>
+  </footer>
 </section>
+
 </main>
-<!-- ChevronDown and ArrowUpRight from Lucide, see assets/LUCIDE-LICENSE.txt -->
+<div class="grain" aria-hidden="true"></div>
+<!-- ChevronDown / ArrowUpRight 图标来自 Lucide，见 assets/LUCIDE-LICENSE.txt -->
 </body>
 </html>
