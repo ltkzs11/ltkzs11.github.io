@@ -8,6 +8,9 @@ wind.webp  Ghost of Tsushima（对马岛之魂）— © Sony Interactive Enterta
 gold.webp  Elden Ring（艾尔登法环）— © FromSoftware / Bandai Namco Entertainment
 
 「视界」黑洞为程序实时绘制（史瓦西测地线光线弯曲），致敬《星际穿越》（© Paramount / Warner Bros.）。
+「苍白血月」为程序实时绘制（亚楠哥特尖塔、星辰钟塔与苍白血月），致敬《血源诅咒》（© Sony Interactive Entertainment / FromSoftware）。
+「倒悬虹」为程序实时绘制（冰岛玄武岩山脊、倒悬彩虹、黑色细丝与 Odradek 地形扫描），致敬《死亡搁浅》（© Kojima Productions / Sony Interactive Entertainment）。
+「夜之城」为程序实时绘制（雨夜巨构天际线、全息光柱、浮空车流与 Relic 脉冲），致敬《赛博朋克 2077》（© CD PROJEKT RED）。
 「双星落」为程序实时绘制，致敬《星球大战》（© Lucasfilm）中塔图因的双日落。
-「太古屋」为程序实时绘制（无尽粗野主义巨柱圣殿与倒悬黑金字塔），致敬《控制》（© Remedy Entertainment / 505 Games）。
+「太古屋」为程序实时绘制（无尽粗野主义巨柱圣殿、倒悬黑金字塔与 3D 海伦德共振体），致敬《控制》（© Remedy Entertainment / 505 Games）。
 「灯」为程序实时绘制（巨釜湖夜雾、远岸灯塔与可拉动黄铜台灯），致敬《心灵杀手》（© Remedy Entertainment / Microsoft Game Studios）。

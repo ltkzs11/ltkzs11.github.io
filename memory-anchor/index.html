@@ -6,8 +6,8 @@
 <meta name="description" content="记忆锚点：用一句话描述记忆中的画面，找回看过的视频，并定位到具体时刻。基于 Chinese-CLIP 的跨模态检索，全程在浏览器本地运行。">
 <title>记忆锚点 · Memory Anchor</title>
 <link rel="icon" href="../favicon.ico">
-<link rel="stylesheet" href="style.css?v=11">
-<script defer src="app.js?v=11"></script>
+<link rel="stylesheet" href="style.css?v=13">
+<script defer src="app.js?v=13"></script>
 </head>
 <body>
 <header class="top">
@@ -85,6 +85,7 @@
    </div>
    <h2 id="caption"></h2>
    <p id="summary"></p>
+   <div id="simTimeline" class="sim-timeline" hidden aria-label="帧语义相似度时间轴热力条"></div>
    <div class="group" id="seekPoints"></div>
    <div class="group" id="feedback" hidden>
     <button type="button" id="like">找相似画面</button><button type="button" id="skip">排除这条</button><button type="button" id="undo">撤销</button>

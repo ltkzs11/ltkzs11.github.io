@@ -193,6 +193,19 @@ aside{min-width:0}
 .how dt{font:400 14px/2 var(--song);letter-spacing:.36em;color:var(--faint)}
 .how dd{font-size:15px;line-height:2;color:rgba(22,22,22,.78);text-align:justify}
 
+/* 帧语义相似度时间轴热力条 */
+.sim-timeline{margin:16px 0 6px;padding:12px 14px 10px;border:1px solid var(--line);background:#faf8f4}
+.sim-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;font-size:12px;letter-spacing:.14em;color:var(--dim)}
+.sim-head b{font-weight:400;color:var(--seal);font-variant-numeric:tabular-nums}
+.sim-bars{display:flex;align-items:flex-end;gap:3px;height:36px}
+.sim-bar{flex:1;min-width:6px;height:100%;display:flex;align-items:flex-end;padding:0;border:0;background:transparent;cursor:pointer;position:relative}
+.sim-bar i{display:block;width:100%;border-radius:1px 1px 0 0;background:rgba(22,22,22,.22);transition:transform .2s var(--out),background .2s}
+.sim-bar.mid i{background:rgba(184,37,30,.48)}
+.sim-bar.peak i{background:var(--seal)}
+.sim-bar[aria-pressed="true"] i{box-shadow:0 0 0 1px var(--ink);background:var(--seal)}
+.sim-bar:hover i{transform:scaleY(1.08);background:var(--ink)}
+.sim-axis{display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+
 /* 页脚 */
 footer{margin-top:clamp(110px,16vh,160px);padding:24px 0 56px;border-top:1px solid var(--line);font-size:13px;color:var(--faint);letter-spacing:.06em}
 .foot-links{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:18px;letter-spacing:.18em}

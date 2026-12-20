@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>聊天框战神</title>
-<meta name="description" content="聊天框战神（ltkzs）的个人主页。七幕全幅沉浸画幕，一间白屋子。">
+<meta name="description" content="聊天框战神（ltkzs）的个人主页。十幕全幅沉浸画幕，一间白屋子。">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.ico">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/song-regular.woff2?v=11" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/garamond-italic.woff2?v=11" crossorigin>
 <link rel="preload" as="image" href="film/snow.webp?v=11">
-<link rel="stylesheet" href="style.css?v=12">
-<script defer src="main.js?v=12"></script>
+<link rel="stylesheet" href="style.css?v=13">
+<script defer src="main.js?v=13"></script>
 </head>
 <body class="intro">
 <a class="skip" href="#works">跳到作品</a>
@@ -19,7 +19,7 @@
 <p class="wm" aria-label="聊天框战神">聊天框战神</p>
 <div class="top-act">
   <button type="button" class="zen-btn" id="zenBtn" aria-pressed="false" aria-label="纯净观影模式（快捷键 H）" title="纯净观影（H）">隐</button>
-  <button type="button" class="to-works" data-go="7">作品</button>
+  <button type="button" class="to-works" data-go="10">作品</button>
 </div>
 
 <nav class="rail" aria-label="章节">
@@ -29,8 +29,11 @@
   <button type="button" data-go="3" aria-label="第四幕 太古屋"><span>太古屋</span><i></i></button>
   <button type="button" data-go="4" aria-label="第五幕 灯"><span>灯</span><i></i></button>
   <button type="button" data-go="5" aria-label="第六幕 视界"><span>视界</span><i></i></button>
-  <button type="button" data-go="6" aria-label="第七幕 双星落"><span>双星落</span><i></i></button>
-  <button type="button" data-go="7" aria-label="作品"><span>作品</span><i></i></button>
+  <button type="button" data-go="6" aria-label="第七幕 血月"><span>血月</span><i></i></button>
+  <button type="button" data-go="7" aria-label="第八幕 倒悬虹"><span>倒悬虹</span><i></i></button>
+  <button type="button" data-go="8" aria-label="第九幕 夜之城"><span>夜之城</span><i></i></button>
+  <button type="button" data-go="9" aria-label="第十幕 双星落"><span>双星落</span><i></i></button>
+  <button type="button" data-go="10" aria-label="作品"><span>作品</span><i></i></button>
 </nav>
 
 <!-- 开场：一个聊天框。点发送，才算真正进来。 -->
@@ -42,6 +45,7 @@
 <div class="plate" tabindex="0" aria-label="全幅画幕。点击、拖拽或按空格与当前画面互动。">
   <canvas id="stage" aria-hidden="true"></canvas>
   <p class="manuscript" id="manuscript" aria-live="polite"></p>
+  <p class="ms-count" id="msCount" aria-hidden="true"></p>
   <p class="dilation" id="dilation" aria-hidden="true"></p>
 </div>
 
@@ -50,7 +54,7 @@
   <p class="cap-n"></p>
 </div>
 <p class="note" id="note" aria-live="polite"></p>
-<p class="count" aria-hidden="true"><b>01</b> / 07</p>
+<p class="count" aria-hidden="true"><b>01</b> / 10</p>
 <p class="hint" aria-hidden="true">向下滚动</p>
 
 <section id="works" tabindex="-1" aria-label="作品">
@@ -74,7 +78,7 @@
         <li><span>模型</span>Chinese-CLIP ViT-B/16</li>
         <li><span>运行</span>浏览器端，纯 JS Web Worker，8 位量化</li>
         <li><span>样片</span>33 条 · 281 帧画面向量</li>
-        <li><span>新增</span>512 维向量星图可视化 · 以帧搜相似 · 记忆盲盒</li>
+        <li><span>新增</span>512 维向量星图 · 帧相似度热力条 · 以帧搜相似 · 记忆盲盒</li>
       </ul>
 
       <div class="strip-wrap">
@@ -88,7 +92,7 @@
 
     <footer class="foot">
       <button type="button" data-go="-1">回到开头</button>
-      <button type="button" data-go="0">重看七幕</button>
+      <button type="button" data-go="0">重看十幕</button>
       <a href="film/credits.txt">影像来源</a>
       <a href="https://github.com/ltkzs11">GitHub</a>
     </footer>

@@ -52,11 +52,11 @@ body.lamp-off .wm{color:rgba(235,230,222,.28)}
 .zen-btn{letter-spacing:.2em;color:var(--hud-faint)}
 .zen-btn[aria-pressed="true"]{color:var(--hud-accent)}
 .zen-btn:hover,.to-works:hover{color:var(--hud-ink)}
-body.intro .zen-btn,body.s7 .zen-btn{opacity:0;pointer-events:none}
-body.s7 .to-works{opacity:0;pointer-events:none}
+body.intro .zen-btn,body.s10 .zen-btn{opacity:0;pointer-events:none}
+body.s10 .to-works{opacity:0;pointer-events:none}
 
 /* 纯净观影模式（H 键切换） */
-body.zen .wm,body.zen .rail,body.zen .cap,body.zen .count,body.zen .hint,body.zen .to-works,body.zen .dilation{
+body.zen .wm,body.zen .rail,body.zen .cap,body.zen .count,body.zen .hint,body.zen .to-works,body.zen .dilation,body.zen .ms-count{
   opacity:0!important;pointer-events:none!important}
 body.zen .zen-btn{opacity:.35}
 body.zen .zen-btn:hover{opacity:1}
@@ -64,7 +64,7 @@ body.zen .zen-btn:hover{opacity:1}
 /* ── 右侧章节轨 ───────────────────────── */
 .rail{position:fixed;right:calc(var(--pad) - 12px);top:50%;transform:translateY(-50%);z-index:40;
   display:flex;flex-direction:column;align-items:flex-end;gap:2px;transition:opacity .7s}
-.rail button{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:34px;padding:0 12px;
+.rail button{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:30px;padding:0 12px;
   color:var(--hud-faint);text-shadow:var(--hud-shadow);transition:color .4s}
 .rail button span{font:400 12px/1 var(--song);letter-spacing:.3em;opacity:0;transform:translateX(6px);
   transition:opacity .4s,transform .5s var(--out)}
@@ -112,14 +112,20 @@ body.s5 .plate.dragging{cursor:grabbing}
 
 body.intro .plate{opacity:0;pointer-events:none}
 body.intro .plate::after{opacity:0}
-body.s7 .plate{opacity:0;pointer-events:none}
+body.s10 .plate{opacity:0;pointer-events:none}
 
 /* 暗界手电筒照出的隐藏手稿字句（第 5 幕 Alan Wake） */
-.manuscript{position:fixed;z-index:11;max-width:min(70vw,440px);pointer-events:none;text-align:center;
+.manuscript{position:fixed;z-index:11;max-width:min(72vw,460px);pointer-events:none;text-align:center;
   font:italic 400 clamp(15px,1.55vw,21px)/1.65 var(--latin),var(--song);letter-spacing:.12em;
   color:rgba(248,250,255,.96);text-shadow:0 0 18px rgba(130,200,255,.55),0 2px 16px rgba(0,0,0,.95);
   transform:translate(-50%,-50%);opacity:0;transition:opacity .45s var(--ease)}
 .manuscript.on{opacity:1}
+.ms-count{position:fixed;left:var(--pad);top:58px;z-index:12;pointer-events:none;
+  font:300 12px/1.5 var(--song);letter-spacing:.22em;color:rgba(195,220,255,.68);
+  text-shadow:0 2px 12px rgba(0,0,0,.85);font-variant-numeric:tabular-nums;
+  opacity:0;transition:opacity .65s var(--ease)}
+body.s4.lamp-off:not(.busy) .ms-count{opacity:1}
+.ms-count.done{color:rgba(255,222,158,.92)}
 
 /* 黑洞米勒星球时间膨胀指示（第 6 幕 Interstellar） */
 .dilation{position:fixed;left:var(--pad);top:58px;z-index:12;pointer-events:none;
@@ -145,13 +151,13 @@ body.s5:not(.busy) .dilation{opacity:1}
 .count b{font-weight:400;color:var(--hud-ink)}
 .hint{position:fixed;right:var(--pad);bottom:28px;z-index:12;font:300 12px/1 var(--song);letter-spacing:.28em;
   color:var(--hud-faint);text-shadow:var(--hud-shadow);pointer-events:none;transition:opacity .8s,color .8s}
-body.intro .count,body.s7 .count,body.intro .hint,body.s7 .hint,body.busy .hint{opacity:0}
+body.intro .count,body.s10 .count,body.intro .hint,body.s10 .hint,body.busy .hint{opacity:0}
 
 /* ── 作品与观察者异象档案 ───────────────────────── */
 #works{position:fixed;inset:0;z-index:30;overflow-y:auto;overscroll-behavior:contain;outline:none;background:var(--paper);
   opacity:0;visibility:hidden;transform:translateY(40px);transition:opacity .95s var(--ease),transform 1.2s var(--out),visibility 0s 1.2s;
   -webkit-overflow-scrolling:touch}
-body.s7 #works{opacity:1;visibility:visible;transform:none;transition:opacity .95s .15s var(--ease),transform 1.2s .15s var(--out)}
+body.s10 #works{opacity:1;visibility:visible;transform:none;transition:opacity .95s .15s var(--ease),transform 1.2s .15s var(--out)}
 .works-inner{max-width:1040px;margin:0 auto;padding:clamp(100px,15vh,160px) var(--pad) 56px;
   display:grid;grid-template-columns:minmax(250px,.82fr) 1.32fr;gap:clamp(36px,6vw,80px);align-items:start}
 .work-head{position:sticky;top:clamp(84px,12vh,130px)}
@@ -200,7 +206,7 @@ body.s7 #works{opacity:1;visibility:visible;transform:none;transition:opacity .9
 .foot a,.foot button{text-decoration:none;font-size:13px;letter-spacing:.2em;transition:color .4s}
 .foot a:hover,.foot button:hover{color:var(--ink)}
 
-body.nogl .plate{background:#111}
+body.nogl .plate{background:#0b0c10;background-size:cover;background-position:center;transition:background-image .6s ease,opacity .95s var(--ease)}
 
 @media (max-width:900px){
   .works-inner{grid-template-columns:1fr;gap:40px}
@@ -210,9 +216,10 @@ body.nogl .plate{background:#111}
   .cap{width:auto;left:var(--pad);right:var(--pad);transform:none;bottom:68px}
   .cap.off{transform:translateY(10px)}
   .note{left:var(--pad);right:var(--pad);transform:none;bottom:14px}
-  .hint,.dilation{display:none}
-  .rail{right:6px}
-  .rail button{padding:0 8px;min-height:30px}
+  .hint{display:none}
+  .dilation,.ms-count{top:52px;font-size:11px;letter-spacing:.14em}
+  .rail{right:6px;gap:0}
+  .rail button{padding:0 8px;min-height:24px}
   .rail button span{display:none}
   .rail button[aria-current="true"] i{width:18px}
   .facts li{flex-direction:column;gap:2px}

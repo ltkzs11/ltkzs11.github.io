@@ -524,9 +524,58 @@
     });
   }
 
+  function renderSimTimeline(index, clip, best, frameScores, activeTime) {
+    const host = $('simTimeline');
+    if (!host) return;
+    host.replaceChildren();
+    if (!best || !frameScores || frameScores.length < 2) {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    const minS = Math.min(...frameScores.map(f => f.score));
+    const maxS = Math.max(...frameScores.map(f => f.score));
+    const span = Math.max(0.04, maxS - minS);
+    const peakFrame = frameScores.reduce((a, b) => a.score >= b.score ? a : b);
+
+    const head = document.createElement('div');
+    head.className = 'sim-head';
+    const label = document.createElement('span');
+    label.textContent = '帧语义相似度时间轴 · 点击热力峰跳转';
+    const peakTag = document.createElement('b');
+    peakTag.textContent = '峰值 ' + stamp(peakFrame.t);
+    head.append(label, peakTag);
+
+    const bars = document.createElement('div');
+    bars.className = 'sim-bars';
+    frameScores.forEach(fr => {
+      const norm = Math.max(0.12, Math.min(1, (fr.score - minS) / span));
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sim-bar' + (norm > 0.78 ? ' peak' : (norm > 0.48 ? ' mid' : ''));
+      btn.title = stamp(fr.t) + ' · 相对匹配度 ' + Math.round(norm * 100) + '%';
+      btn.setAttribute('aria-label', '跳至 ' + stamp(fr.t) + '，匹配度 ' + Math.round(norm * 100) + '%');
+      btn.setAttribute('aria-pressed', String(Math.abs(fr.t - activeTime) < 0.6));
+      const fill = document.createElement('i');
+      fill.style.height = Math.round(norm * 100) + '%';
+      btn.append(fill);
+      btn.onclick = () => choose(index, fr.t, { autoplay: true, scroll: false });
+      bars.append(btn);
+    });
+
+    const axis = document.createElement('div');
+    axis.className = 'sim-axis';
+    const s0 = document.createElement('span'); s0.textContent = stamp(frameScores[0].t);
+    const s1 = document.createElement('span'); s1.textContent = clip.frames.length + ' 帧预计算向量';
+    const s2 = document.createElement('span'); s2.textContent = stamp(clip.duration || frameScores[frameScores.length - 1].t);
+    axis.append(s0, s1, s2);
+
+    host.append(head, bars, axis);
+  }
+
   function choose(index, point, { autoplay = false, scroll = true, preserveMedia = false } = {}) {
     position = index;
-    const { clip, best } = items[index];
+    const { clip, best, frameScores } = items[index];
     if (mode === 'watch') {
       watchKey = clip.key;
       seen.add(clip.key);
@@ -550,6 +599,7 @@
     $('undo').disabled = !feedback.length;
     $('skip').disabled = items.length < 2;
     renderFeedbackTags();
+    renderSimTimeline(index, clip, best, frameScores, time);
 
     if (best) {
       const nearest = clip.anchors.reduce((a, b) => Math.abs(a.t - time) <= Math.abs(b.t - time) ? a : b);
@@ -718,7 +768,7 @@
         });
         if (visualOnly) {
           const best = frames.reduce((a, b) => a.score >= b.score ? a : b);
-          return { clip, best };
+          return { clip, best, frameScores: frames };
         }
         const points = clip.anchors.map(anchor => {
           const visual = frames.reduce((a, b) => Math.abs(a.t - anchor.t) <= Math.abs(b.t - anchor.t) ? a : b);
@@ -733,7 +783,7 @@
           };
         });
         const best = [...frames, ...points].reduce((a, b) => a.score >= b.score ? a : b);
-        return { clip, best };
+        return { clip, best, frameScores: frames };
       });
     return rows.sort((a, b) => b.best.score - a.best.score);
   }
@@ -799,6 +849,10 @@
     }
 
     activeQuery = text;
+    if (mode === 'recall') {
+      const shareHash = '#search?q=' + encodeURIComponent(text);
+      if (location.hash !== shareHash) history.replaceState(null, '', shareHash);
+    }
     try {
       await loadVectors();
     } catch (error) {
@@ -871,6 +925,7 @@
     $('summary').textContent = '倒计时结束后画面将隐藏，试着用自己的话找回它。';
     $('counter').textContent = '盲盒挑战';
     $('seekPoints').replaceChildren();
+    if ($('simTimeline')) { $('simTimeline').replaceChildren(); $('simTimeline').hidden = true; }
     $('feedback').hidden = true;
     $('feedbackTags').replaceChildren();
     $('similarWatch').hidden = true;
@@ -1035,8 +1090,13 @@
   }
 
   function syncFromHash() {
-    if (location.hash === '#search') {
+    const parsed = parseSearchHash();
+    if (parsed.recall) {
       if (mode !== 'recall') applyMode('recall');
+      if (parsed.q && parsed.q !== activeQuery) {
+        $('q').value = parsed.q;
+        search();
+      }
     } else if (location.hash === '#watch' || location.hash === '') {
       if (mode !== 'watch') applyMode('watch');
     }
@@ -1172,6 +1232,20 @@
 
     window.addEventListener('keydown', e => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape') {
+        if (blindTarget) {
+          stopBlindTimer();
+          blindTarget = null;
+          $('revealBlind').hidden = true;
+          setNotice('已退出记忆盲盒挑战。');
+          return;
+        }
+        if (document.activeElement === $('q') && $('q').value) {
+          $('q').value = '';
+          $('q').dispatchEvent(new Event('input'));
+          return;
+        }
+      }
       const inField = ['INPUT', 'TEXTAREA', 'SELECT', 'VIDEO'].includes(document.activeElement?.tagName);
       if (inField) return;
       if (mode === 'recall' && e.key === '/') {
@@ -1186,6 +1260,16 @@
         choose(position + 1);
       }
     });
+  }
+
+  function parseSearchHash() {
+    const h = location.hash || '';
+    if (h === '#search') return { recall: true, q: '' };
+    if (h.startsWith('#search?')) {
+      const params = new URLSearchParams(h.slice('#search?'.length));
+      return { recall: true, q: (params.get('q') || '').trim() };
+    }
+    return { recall: false, q: '' };
   }
 
   async function init() {
@@ -1210,7 +1294,12 @@
 
       buildLexicon();
       bindEvents();
-      applyMode(location.hash === '#search' ? 'recall' : 'watch');
+      const parsed = parseSearchHash();
+      applyMode(parsed.recall ? 'recall' : 'watch');
+      if (parsed.recall && parsed.q) {
+        $('q').value = parsed.q;
+        search();
+      }
 
       setTimeout(() => { loadVectors().catch(() => {}); }, 250);
     } catch (error) {
