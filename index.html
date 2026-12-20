@@ -4,128 +4,58 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>聊天框战神</title>
-<meta name="description" content="聊天框战神的个人主页。">
-<meta name="theme-color" content="#050505">
+<meta name="description" content="聊天框战神（ltkzs）的个人主页。">
+<meta name="theme-color" content="#f5f3ee">
 <link rel="icon" href="favicon.ico">
-<link rel="preload" as="image" href="film/coast.webp">
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/song-light.woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
-<script defer src="main.js"></script>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/song-regular.woff2?v=6" crossorigin>
+<link rel="preload" as="image" href="film/snow.webp?v=6">
+<link rel="stylesheet" href="style.css?v=6">
+<script defer src="main.js?v=6"></script>
 </head>
-<body>
+<body class="intro">
 <a class="skip" href="#works">跳到作品</a>
 
-<canvas id="stage" aria-hidden="true"></canvas>
+<p class="wm" aria-label="聊天框战神">聊天框战神</p>
+<button class="to-works" data-go="5">作品</button>
 
-<!-- 序 · 灯：一间暗室，一扇窗，一根灯绳 -->
-<div class="room">
-  <div class="window"><div class="mullion"></div><div class="sill"></div></div>
-  <div class="lamp" aria-hidden="true"><span class="flex"></span><span class="shade"></span><span class="cone"></span></div>
-  <button id="cord" aria-label="拉下灯绳"><span class="chain"></span><span class="bead"></span></button>
-  <p class="typed" aria-live="polite"><span></span><i class="caret"></i></p>
-  <div class="flicker"></div>
+<!-- 开场：一个聊天框。点发送，才算真正进来。 -->
+<div class="chat" role="button" tabindex="0" aria-label="发送，进入主页">
+  <span class="field" aria-hidden="true"><span class="txt"></span><i class="caret"></i></span>
+  <span class="send" aria-hidden="true">发送</span>
 </div>
 
-<!-- 淡淡的水印 -->
-<h1 class="wm" aria-label="聊天框战神"><button data-go="0" tabindex="-1" aria-hidden="true">聊天框战神</button></h1>
+<div class="plate"><canvas id="stage" aria-hidden="true"></canvas></div>
 
-<nav class="index" aria-label="章节">
-  <button data-go="0"><span>灯</span></button>
-  <button data-go="1"><span>太古屋</span></button>
-  <button data-go="2"><span>异象</span></button>
-  <button data-go="3"><span>风雪</span></button>
-  <button data-go="4"><span>疾风</span></button>
-  <button data-go="5"><span>王城</span></button>
-  <button data-go="6"><span>视界</span></button>
-  <button data-go="7"><span>双星落</span></button>
-  <button data-go="8"><span>作品</span></button>
-</nav>
-
-<main class="captions">
-  <section class="cap" data-i="0"></section>
-
-  <section class="cap cap-low" data-i="1">
-    <p class="latin">The Oldest House is bigger on the inside</p>
-  </section>
-
-  <section class="cap cap-low" data-i="2">
-    <p class="latin">What is the most resilient parasite? An idea.</p>
-  </section>
-
-  <section class="cap cap-v" data-i="3">
-    <h2>风雪夜归人</h2>
-  </section>
-
-  <section class="cap cap-v" data-i="4">
-    <h2>千里快哉风</h2>
-  </section>
-
-  <section class="cap cap-low cap-er" data-i="5">
-    <p class="latin">Guided by grace once lost</p>
-  </section>
-
-  <section class="cap cap-low" data-i="6">
-    <p class="latin">Do not go gentle into that good night</p>
-  </section>
-
-  <section class="cap cap-dune" data-i="7">
-    <h2>双星落</h2>
-  </section>
-
-  <p class="nod" aria-live="polite"></p>
-</main>
-
-<div class="hint" aria-hidden="true"><i></i></div>
+<div class="cap" aria-live="polite">
+  <h2 class="cap-t"></h2>
+  <p class="cap-n"></p>
+</div>
+<p class="count" aria-hidden="true"><b>01</b> / 05</p>
+<p class="hint" aria-hidden="true">向下滚动</p>
 
 <section id="works" tabindex="-1" aria-label="作品">
   <div class="works-inner">
-    <header class="works-head">
-      <p class="latin">Works · 2026</p>
-      <h2>作品</h2>
-    </header>
+    <p class="kicker">作品</p>
 
     <article class="work">
-      <a class="work-plate" href="./memory-anchor/" aria-label="打开记忆锚点">
-        <img src="assets/memory-still.jpg" alt="" loading="lazy">
-        <span class="plate-q">“夜里，街上亮着招牌”</span>
-        <span class="plate-a">Tears of Steel · <b>00:18</b></span>
-      </a>
-      <div class="work-text">
-        <p class="work-no"><i>01</i>人工智能导论 · 课程作业</p>
-        <h3>记忆锚点 <small>Memory Anchor</small></h3>
-        <p class="lede">用一句话描述记忆里的画面，找回看过的那条视频，并定位到那一刻。</p>
-        <dl>
-          <dt>缘起</dt>
-          <dd>常记得某个镜头，却想不起标题、找不回出处。标题与标签描述的不是画面本身，关键词检索无从下手。</dd>
-          <dt>原理</dt>
-          <dd>基于对比学习的图文跨模态检索。视频按时间抽帧并保留时间戳；Chinese-CLIP（ViT-B/16）把画面与中文描述映射到同一向量空间，按余弦相似度返回最接近的片段与时间点。</dd>
-          <dt>实现</dt>
-          <dd>帧向量离线预计算；文本编码器经 8 位量化后在浏览器端运行，检索全程本地完成，无需服务器。</dd>
-          <dt>局限</dt>
-          <dd>单帧检索难以理解动作的先后。演示版收录 33 条样片，首次检索需加载约 90 MB 模型。</dd>
-        </dl>
-        <a class="go" href="./memory-anchor/">在线试用 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
-      </div>
-    </article>
-
-    <article class="work work-mini">
-      <a class="work-plate chat-plate" href="./chat/" aria-label="打开对方正在输入">
-        <span class="bubble">在吗</span>
-        <span class="bubble me">在</span>
-        <span class="typing"><i></i><i></i><i></i></span>
-      </a>
-      <div class="work-text">
-        <p class="work-no"><i>02</i>小品</p>
-        <h3>对方正在输入… <small>Typing</small></h3>
-        <p class="lede">一个只有聊天框的页面。问它什么都行，它会认真地打字。</p>
-        <a class="go" href="./chat/">打开 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
-      </div>
+      <h3>记忆锚点 <span class="en">Memory Anchor</span></h3>
+      <p class="meta">人工智能导论课程作业 · 2026</p>
+      <p>用一句话描述记忆中的画面，找回看过的视频，并定位到具体时刻。</p>
+      <p>灵感来自一个常见的困扰：记得某个镜头，却想不起标题、找不回出处。标题与标签描述的往往不是画面本身，关键词检索无从下手。</p>
+      <p>项目基于对比学习的图文跨模态检索。视频按时间抽帧并保留时间戳，Chinese-CLIP（ViT-B/16）把画面和中文描述映射到同一向量空间，按余弦相似度返回最接近的片段与时间点。帧向量离线预计算，文本编码器经 8 位量化后在浏览器中运行，检索全程在本地完成，不需要服务器。</p>
+      <ul class="facts">
+        <li><span>模型</span>Chinese-CLIP ViT-B/16</li>
+        <li><span>运行</span>浏览器端，ONNX，8 位量化</li>
+        <li><span>样片</span>33 条</li>
+        <li><span>局限</span>单帧检索，难以理解动作的先后</li>
+      </ul>
+      <a class="go" href="./memory-anchor/">在线试用 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
     </article>
 
     <footer class="foot">
-      <button data-go="0">回到灯下</button>
+      <button data-go="0">回到开头</button>
       <a href="film/credits.txt">影像来源</a>
-      <a href="https://github.com/ltkzs11">GitHub · ltkzs11</a>
+      <a href="https://github.com/ltkzs11">GitHub</a>
     </footer>
   </div>
 </section>
