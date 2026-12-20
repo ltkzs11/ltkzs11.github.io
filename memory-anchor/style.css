@@ -189,6 +189,8 @@ summary{cursor:pointer;letter-spacing:.18em;transition:color .4s}summary:hover{c
  .to-how{display:none}
  form{flex-wrap:wrap}
  form button{margin:12px 0 0;width:100%}
+ .examples{gap:6px 12px}
+ .examples .example+.example::before{display:none}
  #player{max-height:46vh}
  .poster{width:80px}
  .lane{grid-template-columns:1fr}

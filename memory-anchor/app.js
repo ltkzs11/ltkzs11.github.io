@@ -675,11 +675,19 @@
     window.addEventListener('hashchange', syncFromHash);
 
     window.addEventListener('keydown', e => {
-      if (mode !== 'recall' || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === '/' && document.activeElement !== $('q') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const inField = ['INPUT', 'TEXTAREA', 'SELECT', 'VIDEO'].includes(document.activeElement?.tagName);
+      if (inField) return;
+      if (mode === 'recall' && e.key === '/') {
         e.preventDefault();
         $('q').focus();
         $('q').select();
+      } else if (e.key === 'ArrowLeft' && position > 0 && items.length) {
+        e.preventDefault();
+        choose(position - 1);
+      } else if (e.key === 'ArrowRight' && position < items.length - 1 && items.length) {
+        e.preventDefault();
+        choose(position + 1);
       }
     });
   }
