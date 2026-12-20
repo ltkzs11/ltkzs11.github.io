@@ -9,3 +9,5 @@ gold.webp  Elden Ring（艾尔登法环）— © FromSoftware / Bandai Namco Ent
 
 「视界」黑洞为程序实时绘制（史瓦西测地线光线弯曲），致敬《星际穿越》（© Paramount / Warner Bros.）。
 「双星落」为程序实时绘制，致敬《星球大战》（© Lucasfilm）中塔图因的双日落。
+「太古屋」为程序实时绘制（红毯办公室与悬浮的人），致敬《控制》（© Remedy Entertainment / 505 Games）。
+「灯」为程序实时绘制（窗、海与可拉动的灯绳），致敬《心灵杀手》（© Remedy Entertainment / Microsoft Game Studios）。
