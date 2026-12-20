@@ -4,34 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>聊天框战神</title>
-<meta name="description" content="聊天框战神（ltkzs）的个人主页。七幕画面，一间白屋子。">
+<meta name="description" content="聊天框战神（ltkzs）的个人主页。八幕画面，一间白屋子。">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.ico">
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/song-regular.woff2?v=7" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/garamond-italic.woff2?v=7" crossorigin>
-<link rel="preload" as="image" href="film/snow.webp?v=7">
-<link rel="stylesheet" href="style.css?v=7">
-<script defer src="main.js?v=7"></script>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/song-regular.woff2?v=8" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/garamond-italic.woff2?v=8" crossorigin>
+<link rel="preload" as="image" href="film/snow.webp?v=8">
+<link rel="stylesheet" href="style.css?v=8">
+<script defer src="main.js?v=8"></script>
 </head>
 <body class="intro">
 <a class="skip" href="#works">跳到作品</a>
 
 <p class="wm" aria-label="聊天框战神">聊天框战神</p>
-<button class="to-works" data-go="7">作品</button>
+<button class="to-works" data-go="8">作品</button>
 
 <nav class="rail" aria-label="章节">
   <button data-go="0" aria-label="第一幕 风雪"><span>风雪</span><i></i></button>
   <button data-go="1" aria-label="第二幕 疾风"><span>疾风</span><i></i></button>
   <button data-go="2" aria-label="第三幕 赐福"><span>赐福</span><i></i></button>
   <button data-go="3" aria-label="第四幕 太古屋"><span>太古屋</span><i></i></button>
-  <button data-go="4" aria-label="第五幕 灯"><span>灯</span><i></i></button>
-  <button data-go="5" aria-label="第六幕 视界"><span>视界</span><i></i></button>
-  <button data-go="6" aria-label="第七幕 双星落"><span>双星落</span><i></i></button>
-  <button data-go="7" aria-label="作品"><span>作品</span><i></i></button>
+  <button data-go="4" aria-label="第五幕 折城"><span>折城</span><i></i></button>
+  <button data-go="5" aria-label="第六幕 灯"><span>灯</span><i></i></button>
+  <button data-go="6" aria-label="第七幕 视界"><span>视界</span><i></i></button>
+  <button data-go="7" aria-label="第八幕 双星落"><span>双星落</span><i></i></button>
+  <button data-go="8" aria-label="作品"><span>作品</span><i></i></button>
 </nav>
 
 <!-- 开场：一个聊天框。点发送，才算真正进来。 -->
-<div class="chat" role="button" tabindex="0" aria-label="发送，进入主页">
+<div class="chat" role="button" tabindex="0" aria-label="对方问：难不成你喜欢我？回车发送我喜欢你">
+  <div class="thread" aria-live="polite"></div>
   <span class="field" aria-hidden="true"><span class="txt"></span><i class="caret"></i></span>
   <span class="send" aria-hidden="true">发送</span>
 </div>
@@ -43,7 +45,7 @@
   <p class="cap-n"></p>
 </div>
 <p class="note" id="note" aria-live="polite"></p>
-<p class="count" aria-hidden="true"><b>01</b> / 07</p>
+<p class="count" aria-hidden="true"><b>01</b> / 08</p>
 <p class="hint" aria-hidden="true">向下滚动</p>
 
 <section id="works" tabindex="-1" aria-label="作品">
