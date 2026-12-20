@@ -99,7 +99,8 @@ body.intro .rail{opacity:0;pointer-events:none}
 body:not(.intro) .chat{opacity:0;transform:translate(-50%,-72%);pointer-events:none}
 
 /* ── 全幅沉浸画幕 ───────────────────────── */
-.plate{position:fixed;inset:0;z-index:5;width:100%;height:100%;background:#060608;overflow:hidden;outline:none;cursor:crosshair;
+body.cinema{user-select:none;-webkit-user-select:none}
+.plate{position:fixed;inset:0;z-index:5;width:100%;height:100%;background:#060608;overflow:hidden;outline:none;cursor:default;
   touch-action:none;transition:opacity .95s var(--ease)}
 .plate::after{content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(4,5,8,.32) 0%,rgba(4,5,8,0) 20%,rgba(4,5,8,0) 68%,rgba(4,5,8,.68) 100%);
@@ -112,9 +113,6 @@ body.s5 .plate.dragging{cursor:grabbing}
 body.intro .plate{opacity:0;pointer-events:none}
 body.intro .plate::after{opacity:0}
 body.s7 .plate{opacity:0;pointer-events:none}
-body.alert .plate::after{
-  background:radial-gradient(circle at 50% 46%,rgba(210,32,24,0) 32%,rgba(165,18,16,.44) 100%),
-             linear-gradient(180deg,rgba(4,5,8,.34) 0%,rgba(4,5,8,0) 20%,rgba(4,5,8,0) 68%,rgba(4,5,8,.72) 100%)}
 
 /* 暗界手电筒照出的隐藏手稿字句（第 5 幕 Alan Wake） */
 .manuscript{position:fixed;z-index:11;max-width:min(70vw,440px);pointer-events:none;text-align:center;

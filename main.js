@@ -60,7 +60,7 @@ float flake(vec2 uv,float sc,float sp,float sz,float dr,float seed){
   float h=h1(id+seed);
   vec2 o=(h2(id+seed+3.1)-.5)*.68;
   vec2 d=rot(f-o,-.38);
-  d.x*=1.35+U*.6; d.y*=.82;
+  d.x*=1.35; d.y*=.82;
   return smoothstep(sz,sz*.15,length(d))*step(.44,h);
 }
 vec3 sSnow(vec2 uv){
@@ -74,7 +74,7 @@ vec3 sSnow(vec2 uv){
   float fog=fbm(vec2(uv.x*2.2-S*.075,uv.y*2.8+T*.015));
   float mist=fbm3(vec2(uv.x*4.2-S*.13,uv.y*3.4));
   c=mix(c,vec3(.76,.85,.94),smoothstep(.48,.96,fog)*.16*smoothstep(.88,.12,uv.y));
-  c+=vec3(.72,.84,.96)*mist*(.055+U*.065);
+  c+=vec3(.72,.84,.96)*mist*(.055+U*.028);
   // 三层自然风雪（远景细雪 + 中景斜雪 + 轻柔前景虚化雪瓣）
   float s=flake(uv,15.,.88,.034,.58,1.)*.32
          +flake(uv,8.2,.72,.040,.62,9.)*.54
@@ -136,7 +136,7 @@ vec3 sWind(vec2 uv){
   c=strokes(uv,c,.019,9.,1.);
   c=strokes(uv,c,.0095,23.,smoothstep(.04,.18,k));
   float wr=windRibbon(uv,.66,.045,4.2,1.4)+windRibbon(uv,.48,.055,3.4,1.7)*.8+windRibbon(uv,.31,.04,5.,1.95)*.65;
-  c+=vec3(.96,.95,.9)*wr*(.20+U*.28);
+  c+=vec3(.96,.95,.9)*wr*(.18+U*.14);
   float l=leaf(uv,7.,1.4,3.)+leaf(uv,4.,1.0,11.)*.82;
   c=mix(c,vec3(.98,.74,.34),clamp(l*.88,0.,1.));
   c=mix(vec3(luma(c)),c,1.18);
@@ -155,15 +155,15 @@ vec3 sGold(vec2 uv){
   vec2 d=(uv-vec2(.38,1.06))*vec2(asp,1.);
   float ang=atan(d.x,-d.y), r=length(d);
   float rays=fbm3(vec2(ang*6.5,S*.08))*fbm3(vec2(ang*17.+3.,-S*.12));
-  float bloom=pow(rays,1.6)*(.62+U*.42)*smoothstep(1.38,.12,r);
+  float bloom=pow(rays,1.6)*(.62+U*.18)*smoothstep(1.38,.12,r);
   c+=vec3(1.,.82,.42)*bloom*(.45+.55*luma(c));
 
-  // 点击处升起柔和的赐福金雾光晕（去除了生硬几何十字与僵硬直线）
-  if(G>.5){
+  // 点击处丝滑滑移并渐显柔和的赐福金雾光晕（连点如灵火随行，绝不生硬闪烁或瞬移）
+  if(G>.01){
     vec2 gp=(uv-I)*vec2(asp,1.);
     float softCore=exp(-length(gp*vec2(1.1,.85))*14.)*(.45+.15*sin(T*2.4));
     float riseMist=exp(-abs(gp.x)*11.)*smoothstep(-.04,.06,gp.y)*exp(-max(gp.y,0.)*5.5)*fbm3(vec2(gp.x*10.,gp.y*8.-S*.65));
-    c+=vec3(1.,.86,.48)*(softCore+riseMist*.95)*(.72+U*.45);
+    c+=vec3(1.,.86,.48)*(softCore+riseMist*.95)*G*(.76+U*.18);
   }
 
   // 双层上升金尘（单调相位 S 驱动，丝滑上升不瞬移）
@@ -172,7 +172,7 @@ vec3 sGold(vec2 uv){
     vec2 p=uv*vec2(asp,1.)*sc; p.y-=S*(k==0?.18:.28); p.x+=sin(p.y*.55+T*.35+float(k)*4.)*.24;
     vec2 id=floor(p), f=fract(p)-.5; float h=h1(id+31.+float(k)*17.);
     float m=smoothstep(.085,0.,length(f-(h2(id)-.5)*.62))*step(.78,h)*(.5+.5*sin(T*2.4+h*40.));
-    c+=vec3(1.,.84,.48)*m*(k==0?.62:.40)*(1.+U*.55);
+    c+=vec3(1.,.84,.48)*m*(k==0?.62:.40)*(1.+U*.24);
   }
   c*=.98+.02*sin(T*.6);
   return aces(c*1.04);
@@ -201,7 +201,7 @@ vec2 mapHouse(vec3 p){
   float arch=min(min(pillar,beam),min(walls,min(floorD,ceilD)));
   vec2 res=vec2(arch,1.);
 
-  vec3 pp=p-vec3(M.x*.35,3.25+.14*sin(T*.65),-5.8+H*.85-G*.35);
+  vec3 pp=p-vec3(M.x*.35,3.25+.14*sin(T*.65),-5.8+H*.22-G*.28);
   pp.xz=rot(pp.xz,.38+sin(T*.22)*.18+M.x*.22+G*1.4);
   float pyr=sdInvPyr(pp,1.55,1.25);
   if(pyr<res.x) res=vec2(pyr,2.);
@@ -263,7 +263,7 @@ vec3 sHouse(vec2 uv){
   float bgMist=fbm3(pw*3.4+vec2(0.,-T*.14));
   vec3 fogBase=mix(vec3(.13,.009,.011),vec3(.07,.065,.060),inHedron*.88);
   vec3 fogCol=fogBase*(.6+.5*bgMist)
-             +activeTint*exp(-length((pw-vec2(0.,.05))*vec2(1.3,1.1))*3.5)*(.82+pulse*.5+pur*.22);
+             +activeTint*exp(-length((pw-vec2(0.,.05))*vec2(1.3,1.1))*3.5)*(.82+pulse*.24+pur*.22);
   vec3 col=fogCol;
 
   if(mat>.5 && t<26.){
@@ -398,11 +398,12 @@ vec3 sLamp(vec2 uv){
   if(darkMode>.05){
     vec2 fd=(uv-I)*vec2(asp,1.);
     float fr=length(fd);
-    float beam=exp(-fr*fr*22.);
-    float ring=exp(-pow((fr-.17)*30.,2.))*.18;
-    // 手电筒照亮被黑暗吞噬的湖面与森林细节，保留深蓝夜色层次，让隐藏手稿锐利可读
-    col=mix(col, baseLake*.95+vec3(.04,.07,.11), clamp(beam*darkMode*.85,0.,1.));
-    col+=vec3(.62,.76,.94)*(beam*.08+ring*.55)*darkMode;
+    float focus=mix(22.,30.,U);
+    float beam=exp(-fr*fr*focus);
+    float ring=exp(-pow((fr-mix(.17,.135,U))*32.,2.))*(.18+U*.14);
+    // 手电筒照亮被黑暗吞噬的湖面与森林细节；暗界中点击可柔和聚光（Alan Wake 聚光机制）
+    col=mix(col, baseLake*(.95+U*.18)+vec3(.04,.07,.11)*(1.+U*.35), clamp(beam*darkMode*.85,0.,1.));
+    col+=vec3(.62,.76,.94)*(beam*(.08+U*.07)+ring*.55)*darkMode;
   }
 
   float lx=min(.54,asp*.33);
@@ -473,7 +474,7 @@ vec3 sHole(vec2 uv){
   vec2 pr=rot(p,-.16 + clamp(I.x*.05,-.12,.12));
   float yaw=.52+sin(T*.042)*.08+M.x*.06+I.x;
   float pit=clamp(.16+M.y*.04+I.y,-.48,.58);
-  float dist=(asp<1.?25.:19.0)-U*1.5;
+  float dist=asp<1.?25.:19.0;
   vec3 ro=vec3(sin(yaw)*cos(pit),sin(pit),-cos(yaw)*cos(pit))*dist;
   vec3 fw=normalize(-ro);
   vec3 rt=normalize(cross(vec3(0,1,0),fw)), up=cross(fw,rt);
@@ -527,7 +528,7 @@ vec3 sHole(vec2 uv){
         float doppler=pow(1./(1.-beta*cs*.82),2.5);
 
         float temp=clamp((.24+.90*innerHot+.32*fine)*pow(doppler,.50),0.,1.42);
-        vec3 dc=blackbody(temp)*(.44+2.35*innerHot+1.05*fine)*doppler*(1.+U*.32);
+        vec3 dc=blackbody(temp)*(.44+2.35*innerHot+1.05*fine)*doppler*(1.+U*.10);
         float frontDense=dot(hp,ro)>0. ? 1.35 : .88;
         float da=clamp(radial*(.68+.52*fine)*frontDense,0.,1.);
         col+=tr*dc*da;
@@ -543,11 +544,11 @@ vec3 sHole(vec2 uv){
   float photonCore=exp(-pow((minR-1.51)*26.,2.));
   float photonHalo=exp(-pow((minR-1.52)*8.5,2.))*.16;
   float photonRing=(photonCore+photonHalo)*smoothstep(1.06,1.28,minR)*(1.-captured)*tr;
-  col+=vec3(1.,.86,.58)*photonRing*(1.45+U*.65);
-  col+=vec3(1.,.50,.18)*diskGlow*(1.1+U*.35);
+  col+=vec3(1.,.86,.58)*photonRing*(1.45+U*.22);
+  col+=vec3(1.,.50,.18)*diskGlow*(1.1+U*.12);
   col+=tr*starfield(normalize(v))*.95;
 
-  float flare=exp(-abs(pr.y)*20.)*exp(-abs(pr.x+.18)*2.5)*(.12+U*.18);
+  float flare=exp(-abs(pr.y)*20.)*exp(-abs(pr.x+.18)*2.5)*(.12+U*.06);
   col+=vec3(1.,.70,.38)*flare;
 
   col=aces(col*.60);
@@ -675,7 +676,7 @@ vec3 sDune(vec2 uv){
   }
 
   float sandWind=fbm(vec2(uv.x*2.4-S*.06,uv.y*14.))*smoothstep(.60,.26,uv.y);
-  col+=mix(vec3(.96,.48,.24),vec3(.32,.42,.62),dusk)*sandWind*(.045+U*.06);
+  col+=mix(vec3(.96,.48,.24),vec3(.32,.42,.62),dusk)*sandWind*(.045+U*.025);
 
   float W=asp*.5, px=1.3/R.y, fx=p.x/W;
   float m=1.-smoothstep(-px,px,p.y-rg(fx));
@@ -1109,16 +1110,17 @@ if (zenBtn) zenBtn.addEventListener('click', () => setZen(!zen));
 /* ── 状态与各幕专属第四面墙互动状态 ─────────────────────── */
 let cur = INTRO, sA = 0, sB = 0, pr = 0, tStart = 0, dur = 1450, kind = 0, busy = false, lockUntil = 0;
 let pendingGo = null;
-let lampOn = true, lampL = 1, cord = 0, houseAlert = 0, impulse = 0;
+let lampOn = true, lampL = 1, cord = 0, cordTarget = 0, lastLampToggle = 0;
+let houseAlert = 0, alertTarget = 0, impulse = 0, impulseTarget = 0;
 let simTime = 0; // 单调递增相位，避免 T * U 引起的粒子瞬移与鬼畜闪烁
 let rafId = 0, dirty = false;
 
 const mouse = { x: 0, y: 0, tx: 0, ty: 0, u: 0.5, v: 0.5 };
 const strokeVel = { x: 0, y: 0 };
-const gracePos = { u: 0.68, v: 0.26, planted: 0 };
+const gracePos = { u: 0.68, v: 0.26, tu: 0.68, tv: 0.26, planted: 0, plantedTarget: 0 };
 let holdingHouse = false, purify = 0;
 const holeOrbit = { yaw: 0, pit: 0, tYaw: 0, tPit: 0 };
-let duneDusk = 0, duneDuskTarget = 0;
+let duneDusk = 0, duneDuskTarget = 0, duneDir = 1;
 
 const MANUSCRIPTS = [
   { u: 0.22, v: 0.56, text: '“你没发出去的那句话，湖水替你记住了。”' },
@@ -1214,8 +1216,16 @@ function caption(n, delay) {
     capEl.classList.remove('off');
   }, delay);
 }
-let noteTimer = 0;
+let noteTimer = 0, lastNoteMsg = '', lastNoteAt = 0;
 function note(msg, ms = 3200) {
+  const now = performance.now();
+  // 连点时如果同一句提示正在展示或刚展示过，仅顺延计时，不再反复闪烁刷屏
+  if (msg === lastNoteMsg && now - lastNoteAt < 3400 && noteEl.classList.contains('on')) {
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => noteEl.classList.remove('on'), ms);
+    return;
+  }
+  lastNoteMsg = msg; lastNoteAt = now;
   clearTimeout(noteTimer);
   noteEl.textContent = msg; noteEl.classList.add('on');
   noteTimer = setTimeout(() => noteEl.classList.remove('on'), ms);
@@ -1227,6 +1237,7 @@ function go(n) {
   if (busy) { pendingGo = n; return; }
   pendingGo = null;
   holdingHouse = false;
+  impulseTarget = 0; alertTarget = 0; cordTarget = 0; lastNoteMsg = '';
   const prev = cur; cur = n;
   clearTimeout(noteTimer); noteEl.classList.remove('on');
   if (prev === INTRO) clearTimeout(enterTimer);
@@ -1307,17 +1318,23 @@ function frame(now) {
     }
   }
 
-  // 单调平滑推进模拟相位：划动/点击只让风雪草浪自然顺向加速，绝不瞬移或倒放
-  const velMag = Math.min(1.6, Math.hypot(strokeVel.x, strokeVel.y));
-  simTime += dtSec * (1 + impulse * 1.15 + velMag * 0.85);
+  // 单调平滑推进模拟相位：划动/点击经由软阻尼包络顺向蓄势，连续点击绝不瞬移、抽搐或频闪
+  const velMag = Math.min(1.4, Math.hypot(strokeVel.x, strokeVel.y));
+  simTime += dtSec * (1 + impulse * 1.15 + velMag * 0.8);
 
   mouse.x += (mouse.tx - mouse.x) * (reduce ? 1 : .055);
   mouse.y += (mouse.ty - mouse.y) * (reduce ? 1 : .055);
   strokeVel.x *= .92; strokeVel.y *= .92;
   lampL += ((lampOn ? 1 : 0) - lampL) * (reduce ? 1 : .09);
-  cord = reduce ? 0 : cord * .93;
-  houseAlert = reduce ? (houseAlert > .25 ? .4 : 0) : houseAlert * .955;
-  impulse = reduce ? 0 : impulse * .94;
+  cordTarget = reduce ? 0 : cordTarget * .84;
+  cord += (cordTarget - cord) * (reduce ? 1 : .20);
+  alertTarget = reduce ? 0 : alertTarget * .93;
+  houseAlert += (alertTarget - houseAlert) * (reduce ? 1 : .11);
+  impulseTarget = reduce ? 0 : impulseTarget * .91;
+  impulse += (impulseTarget - impulse) * (reduce ? 1 : .14);
+  gracePos.u += (gracePos.tu - gracePos.u) * (reduce ? 1 : .13);
+  gracePos.v += (gracePos.tv - gracePos.v) * (reduce ? 1 : .13);
+  gracePos.planted += (gracePos.plantedTarget - gracePos.planted) * (reduce ? 1 : .10);
 
   if (cur === HOUSE && holdingHouse) {
     purify = Math.min(1, purify + dtSec * 0.65);
@@ -1343,7 +1360,6 @@ function frame(now) {
   updateDarkPlaceManuscript();
 
   body.classList.toggle('lamp-off', !lampOn && cur === LAMP);
-  body.classList.toggle('alert', houseAlert > .22 && cur === HOUSE && purify < .35);
   if (ok && cur !== INTRO && (cur !== WORKS || busy)) {
     if (busy && kind < 8.5) renderScene(0, sA, now, true);
     renderScene(1, sB, now, busy);
@@ -1427,9 +1443,9 @@ addEventListener('pointermove', e => {
   if (Math.hypot(e.clientX - ptrStartX, e.clientY - ptrStartY) > 10) ptrMoved = true;
 
   if (cur === 0 && ptrMoved) {
-    strokeVel.x = Math.max(-1.6, Math.min(1.6, strokeVel.x + dx * 6));
-    strokeVel.y = Math.max(-1.6, Math.min(1.6, strokeVel.y + dy * 6));
-    impulse = Math.max(impulse, 0.85);
+    strokeVel.x = Math.max(-1.4, Math.min(1.4, strokeVel.x + dx * 5.2));
+    strokeVel.y = Math.max(-1.4, Math.min(1.4, strokeVel.y + dy * 5.2));
+    impulseTarget = Math.min(1, Math.max(impulseTarget, 0.72));
     dossier.slashedSnow = true;
     requestRender();
   } else if (cur === HOLE) {
@@ -1439,13 +1455,14 @@ addEventListener('pointermove', e => {
     requestRender();
   } else if (cur === DUNE && ptrMoved) {
     duneDuskTarget = Math.max(0, Math.min(1, duneDuskTarget - dy * 2.2));
+    duneDir = dy >= 0 ? -1 : 1;
     if (duneDuskTarget > 0.72) dossier.setSuns = true;
     requestRender();
   }
 });
 
 plate.addEventListener('pointerdown', e => {
-  if (cur < 0 || cur >= NS || busy) return;
+  if (e.button !== 0 || cur < 0 || cur >= NS || busy) return;
   ptrDown = true; ptrMoved = false;
   ptrStartX = lastPtrX = e.clientX; ptrStartY = lastPtrY = e.clientY;
   plate.classList.add('dragging');
@@ -1457,7 +1474,7 @@ plate.addEventListener('pointerdown', e => {
         note('（正在以海伦德共振推开希斯……继续按住）', 2400);
         requestRender();
       }
-    }, 180);
+    }, 280);
   }
 });
 
@@ -1484,57 +1501,81 @@ function interact(nx, ny, u = 0.5, v = 0.5) {
   if (cur === LAMP) {
     const asp = innerWidth / Math.max(1, innerHeight);
     const cordX = Math.min(.54, asp * .33) + .048;
-    const nearCord = Math.abs(nx - cordX) < .18 && ny > -.12 && ny < .48;
+    const nearCord = Math.abs(nx - cordX) < .20 && ny > -.14 && ny < .48;
     if (nearCord || ny === null) {
-      lampOn = !lampOn; cord = 1;
+      const now = performance.now();
+      if (now - lastLampToggle < 360) {
+        cordTarget = Math.min(1, cordTarget + 0.35);
+        requestRender();
+        return;
+      }
+      lastLampToggle = now;
+      lampOn = !lampOn; cordTarget = 1;
       dossier.toggledLamp = true;
       note(lampOn
         ? '（你把灯拉亮了。暖光落下，巨釜湖退回迷雾之后。）'
-        : '（你拉灭了台灯。移动手电筒光束，照照暗界湖面与远山。）');
+        : '（你拉灭了台灯。移动手电筒照亮湖面，点击可聚光。）');
+      requestRender();
+    } else if (!lampOn) {
+      // 暗界中点击任意湖面柔和聚光（Alan Wake 聚光手感，绝不弹出啰嗦提示）
+      impulseTarget = Math.min(1, impulseTarget + 0.42);
       requestRender();
     } else {
-      note(lampOn ? '（黄铜拉绳在右侧灯罩下方。试着拉动它。）' : '（暗界里有 3 句隐藏手稿，移动光束去照亮它们。）', 2600);
+      cordTarget = Math.min(0.45, cordTarget + 0.25);
+      note('（黄铜拉绳在右侧灯罩下方。试着拉动它。）', 2600);
+      requestRender();
     }
     return;
   }
   if (cur === HOUSE) {
-    houseAlert = 1;
-    note('（共振波穿过太古屋。长按画面可以唤出海伦德共振净化它。）');
+    alertTarget = Math.min(1, alertTarget + 0.44);
+    note('（共振波穿过太古屋。长按画面可唤出海伦德共振净化它。）');
     requestRender();
     return;
   }
   if (cur === 0) {
-    impulse = 1; dossier.slashedSnow = true;
-    note('（风雪骤紧，寒雾掠过刀锋。）', 2200);
+    impulseTarget = Math.min(1, impulseTarget + 0.38);
+    dossier.slashedSnow = true;
+    note('（风雪渐紧，寒雾掠过刀锋。）', 2200);
     requestRender();
     return;
   }
   if (cur === 1) {
-    impulse = 1; dossier.steeredWind = true;
+    impulseTarget = Math.min(1, impulseTarget + 0.38);
+    dossier.steeredWind = true;
     note('（指引之风穿草而过，金叶翻飞。）', 2200);
     requestRender();
     return;
   }
   if (cur === 2) {
-    gracePos.u = u; gracePos.v = v; gracePos.planted = 1;
-    impulse = 1; dossier.plantedGrace = true;
-    note('（一缕赐福微光自此处缓缓升起。）', 2400);
+    if (gracePos.plantedTarget < 0.5) {
+      gracePos.u = u; gracePos.v = v;
+    }
+    gracePos.tu = u; gracePos.tv = v; gracePos.plantedTarget = 1;
+    impulseTarget = Math.min(1, impulseTarget + 0.32);
+    dossier.plantedGrace = true;
+    note('（一缕赐福微光随指尖缓缓流转。）', 2400);
     requestRender();
     return;
   }
   if (cur === HOLE) {
-    impulse = 1;
-    note('（引力透镜在光子球边缘震颤。拖拽画面可 360° 环绕黑洞。）', 2600);
+    impulseTarget = Math.min(1, impulseTarget + 0.30);
+    holeOrbit.tYaw += 0.22;
+    dossier.orbitedHole = true;
+    note('（轨道缓缓偏转。按住拖拽可 360° 环绕黑洞。）', 2600);
     requestRender();
     return;
   }
   if (cur === DUNE) {
-    duneDuskTarget = duneDuskTarget > 0.85 ? 0 : Math.min(1, duneDuskTarget + 0.34);
-    impulse = 0.8;
+    let next = duneDuskTarget + duneDir * 0.24;
+    if (next >= 1) { next = 1; duneDir = -1; }
+    else if (next <= 0) { next = 0; duneDir = 1; }
+    duneDuskTarget = next;
+    impulseTarget = Math.min(1, impulseTarget + 0.28);
     if (duneDuskTarget > 0.72) dossier.setSuns = true;
-    note(duneDuskTarget > 0.75
-      ? '（双日沉入沙海，塔图因的星夜与农庄灯光亮起。再点可重回黄昏。）'
-      : '（双日又西沉了一寸。也可上下拖拽控制日落进度。）', 2600);
+    note(duneDuskTarget > 0.78
+      ? '（双日沉入沙海，塔图因星夜亮起。继续点或拖拽可缓缓回到黄昏。）'
+      : '（双日缓缓西沉。也可上下拖拽连续控制日落。）', 2600);
     requestRender();
   }
 }
