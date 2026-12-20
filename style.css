@@ -32,7 +32,7 @@ body.lamp-off .wm{color:rgba(20,20,20,.18)}
 .to-works{position:fixed;right:var(--pad);top:22px;z-index:20;font:400 13px/1 var(--song);letter-spacing:.4em;color:var(--dim);
   padding:6px 0;transition:color .4s,opacity .8s}
 .to-works:hover{color:var(--ink)}
-body.s8 .to-works{opacity:0;pointer-events:none}
+body.s7 .to-works{opacity:0;pointer-events:none}
 
 /* ── 右侧章节轨 ───────────────────────── */
 .rail{position:fixed;right:calc(var(--pad) - 12px);top:50%;transform:translateY(-50%);z-index:20;
@@ -61,12 +61,11 @@ body.intro .rail{opacity:0;pointer-events:none}
 .send{font:400 14px/1 var(--song);letter-spacing:.4em;color:var(--faint);transition:color .5s;cursor:pointer}
 .chat.ready .send{color:var(--ink)}
 .chat.sent .caret{opacity:0}
-.thread{position:absolute;left:0;right:0;bottom:calc(100% + 26px);display:flex;flex-direction:column;align-items:flex-end;gap:16px}
-.bubble{display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:100%;animation:rise .9s var(--out) both}
+.bubble{position:absolute;right:0;bottom:calc(100% + 26px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;
+  animation:rise .9s var(--out) both}
 .bubble span{padding:11px 20px;background:var(--ink);color:var(--paper);font:300 18px/1.5 var(--song);letter-spacing:.14em;border-radius:2px}
-.bubble.in{align-self:flex-start;align-items:flex-start}
+.bubble.in{right:auto;left:0;bottom:calc(100% + 96px);align-items:flex-start}
 .bubble.in span{background:rgba(20,20,20,.05);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
-.bubble.in small{color:var(--faint)}
 .bubble small{font-size:12px;letter-spacing:.3em;color:var(--faint);animation:fade .6s .7s both}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @keyframes fade{from{opacity:0}}
@@ -81,7 +80,7 @@ body:not(.intro) .chat{opacity:0;transform:translate(-50%,-80%);pointer-events:n
 .plate:focus-visible{box-shadow:0 0 0 1px var(--seal),0 24px 60px -30px rgba(20,20,20,.28)}
 #stage{display:block;width:100%;height:100%}
 body.intro .plate{opacity:0;clip-path:inset(50% 0 50% 0)}
-body.s8 .plate{opacity:0;transform:translate(-50%,-56%)}
+body.s7 .plate{opacity:0;transform:translate(-50%,-56%)}
 body.alert .plate{box-shadow:0 0 0 1px rgba(158,42,32,.5),0 24px 60px -30px rgba(158,42,32,.3)}
 
 .cap{position:fixed;left:50%;z-index:8;width:min(86vw,calc(62vh * 1.78));transform:translateX(-50%);
@@ -96,13 +95,13 @@ body.alert .plate{box-shadow:0 0 0 1px rgba(158,42,32,.5),0 24px 60px -30px rgba
   transition:opacity .8s}
 .count b{font-weight:400;color:var(--ink)}
 .hint{position:fixed;right:var(--pad);bottom:28px;z-index:8;font:300 12px/1 var(--song);letter-spacing:.4em;color:var(--faint);transition:opacity .8s}
-body.intro .count,body.s8 .count,body.intro .hint,body.s8 .hint,body.busy .hint,body:not(.s0) .hint{opacity:0}
+body.intro .count,body.s7 .count,body.intro .hint,body.s7 .hint,body.busy .hint,body:not(.s0) .hint{opacity:0}
 
 /* ── 作品 ───────────────────────── */
 #works{position:fixed;inset:0;z-index:30;overflow-y:auto;overscroll-behavior:contain;outline:none;background:var(--paper);
   opacity:0;visibility:hidden;transform:translateY(40px);transition:opacity 1s var(--ease),transform 1.3s var(--out),visibility 0s 1.3s;
   -webkit-overflow-scrolling:touch}
-body.s8 #works{opacity:1;visibility:visible;transform:none;transition:opacity 1s .2s var(--ease),transform 1.3s .2s var(--out)}
+body.s7 #works{opacity:1;visibility:visible;transform:none;transition:opacity 1s .2s var(--ease),transform 1.3s .2s var(--out)}
 .works-inner{max-width:1020px;margin:0 auto;padding:clamp(110px,18vh,180px) var(--pad) 56px;
   display:grid;grid-template-columns:minmax(240px,.8fr) 1.3fr;gap:clamp(36px,6vw,84px);align-items:start}
 .work-head{position:sticky;top:clamp(90px,14vh,140px)}

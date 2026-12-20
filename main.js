@@ -18,13 +18,12 @@ const CAPS = [
   ['千里快哉风', '对马岛之魂', 'A thousand miles of wind.'],
   ['赐 福', '艾尔登法环', 'Grace, ahead.'],
   ['太古屋', '控制', 'The Oldest House is bigger on the inside.'],
-  ['折城', '控制 · 异响增生', 'Manhattan folds, and keeps folding.'],
   ['灯', '心灵杀手', "It's not a lake. It's an ocean."],
   ['视 界', '星际穿越', 'Beyond the event horizon.'],
   ['双星落', '星球大战', 'Two suns set over Tatooine.']
 ];
-const NS = 8, WORKS = 8, HOUSE = 3, FOLD = 4, LAMP = 5, HOLE = 6, DUNE = 7, INTRO = -1;
-const KIND = [3, 4, 5, 1, 0, 6, 0];
+const NS = 7, WORKS = 7, HOUSE = 3, LAMP = 4, HOLE = 5, DUNE = 6, INTRO = -1;
+const KIND = [3, 4, 5, 0, 6, 0];
 
 const COMMON = `
 precision highp float;
@@ -82,7 +81,7 @@ vec3 strokes(vec2 uv,vec3 base,float sz,float seed,float detail){
     vec2 cq=id+.5+(h-.5)*.9;
     vec2 cu=cq*sz/vec2(asp,1.);
     float grass=smoothstep(.56,.4,cu.y);
-    float wave=sin(cu.x*8.-T*1.9+cu.y*5.+h.x*.8+M.x*1.2);
+    float wave=sin(cu.x*8.-T*1.9+cu.y*5.+h.x*.8);
     float a=wang(cu)*(1.-grass*.5)+grass*(.25+wave*.32);
     vec2 d=rot(q-cq,a);
     float L=1.05+h.y*.7, W=.3+h.x*.14;
@@ -105,14 +104,6 @@ float leaf(vec2 uv,float sc,float sp,float seed){
   vec2 o=(h2(id+seed+2.)-.5)*.6; vec2 d=rot(f-o,T*2.+h*6.); d.x*=.45;
   return smoothstep(.07,.02,length(d))*step(.9,h);
 }
-vec2 wdir(vec2 uv){ return normalize(vec2(1.,.16)+M*.22); }
-float gustline(vec2 uv, vec2 wd, float off, float sp){
-  float s=dot(uv,wd); float t=dot(uv,vec2(-wd.y,wd.x));
-  float path=.5+off+.16*sin(s*3.4+T*.6+off*9.);
-  float head=fract(T*sp+off*.37)*1.9-.45;
-  float trail=exp(-pow((s-head)*2.6,2.))*step(s,head+.1);
-  return trail*exp(-pow((t-path)*9.,2.));
-}
 vec3 sWind(vec2 uv){
   vec3 c=img(uv);
   vec2 dx=vec2(.006,0.), dy=vec2(0.,.008);
@@ -120,21 +111,6 @@ vec3 sWind(vec2 uv){
   c=strokes(uv,c,.034,1.,1.);
   c=strokes(uv,c,.019,9.,1.);
   c=strokes(uv,c,.0095,23.,smoothstep(.04,.18,k));
-  vec2 wd=wdir(uv);
-  float s=dot(uv,wd), t=dot(uv,vec2(-wd.y,wd.x));
-  float wisps=fbm(vec2(s*2.2-T*1.35, t*13.));
-  c+=vec3(.94,.97,1.)*smoothstep(.52,.82,wisps)*smoothstep(.6,.1,abs(t-.5))*.30;
-  float rib=0.;
-  for(int i=0;i<3;i++){
-    float off=(float(i)-1.)*.22;
-    float path=.5+off+.15*sin(s*3.2+T*.55+off*7.);
-    float band=exp(-pow((t-path)*6.5,2.));
-    float dash=.45+.55*sin(s*26.-T*3.4+off*11.);
-    rib+=band*dash*(1.-.25*abs(off));
-  }
-  c+=vec3(.97,.98,1.)*rib*.22;
-  float g1=gustline(uv,wd,0.,.10)+gustline(uv,wd,.22,.073)*.7+gustline(uv,wd,-.2,.088)*.5;
-  c+=vec3(1.,.92,.62)*g1*.55;
   float l=leaf(uv,7.,1.4,3.)+leaf(uv,4.,1.,11.)*.8;
   c=mix(c,vec3(.98,.78,.4),l*.85);
   c=mix(vec3(luma(c)),c,1.18);
@@ -250,72 +226,7 @@ vec3 sHouse(vec2 uv){
 }
 void main(){ gl_FragColor=vec4(sHouse(gl_FragCoord.xy/R),1.); }
 `,
-`/* 4 折城：曼哈顿沿折痕向上翻折，倒悬的城市叠在天空里 */
-vec4 bld(vec2 u, float seed, float cols, float drift){
-  float x=u.x*cols+drift;
-  float id=floor(x), f=fract(x);
-  float h=.22+.62*h1(vec2(id,seed));
-  float w=.52+.36*h1(vec2(id+3.7,seed));
-  float m=step(f,w)*step(u.y,h);
-  m=max(m, step(abs(f-w*.5),.012)*step(u.y,h+.09));
-  vec3 base=mix(vec3(.028,.030,.040), vec3(.055,.052,.062), h1(vec2(id+9.,seed)));
-  float wx=step(.42,fract(f*6.)), wy=step(.45,fract(u.y*34.));
-  float on=step(.62,h1(vec2(floor(f*6.)+id*13., floor(u.y*34.)+seed*7.)));
-  return vec4(base+vec3(1.,.74,.42)*wx*wy*on*.55, m);
-}
-vec3 sFold(vec2 uv){
-  float asp=R.x/R.y;
-  vec2 p=(uv-.5)*vec2(asp,1.);
-  vec3 col=mix(vec3(.030,.010,.014), vec3(.006,.006,.010), smoothstep(-.35,.6,p.y));
-  col+=vec3(.30,.045,.05)*exp(-pow((p.y-.02)*2.2,2.))*.5;
-  col+=vec3(.14,.03,.035)*fbm(vec2(p.x*1.8+T*.02,p.y*4.5-T*.01))*.3;
-  float foldY=.02+.075*sin(T*.16)+M.y*.05+H*.07;
-  float fold2=foldY+.26+.04*sin(T*.11+2.1)+H*.05;
-  float span=foldY+.5;
-  float gy=(p.y+.5)/span;
-  vec4 c1=bld(vec2(uv.x+M.x*.012, gy), 3.1, 9., T*.012);
-  vec4 c2=bld(vec2(uv.x+M.x*.024, gy*1.12), 7.7, 14., T*.02);
-  vec4 c3=bld(vec2(uv.x+M.x*.04, gy*1.3), 12.3, 22., T*.03);
-  vec3 ground=c3.rgb; float gm=c3.a;
-  ground=mix(ground,c2.rgb,c2.a); gm=max(gm,c2.a);
-  ground=mix(ground,c1.rgb,c1.a); gm=max(gm,c1.a);
-  ground=mix(vec3(.05,.028,.036), ground, .3+.7*smoothstep(0.,.5,gy));
-  ground=mix(ground, vec3(.22,.06,.06), .22*smoothstep(.55,1.,gy));
-  float below=smoothstep(foldY+.004, foldY-.004, p.y);
-  col=mix(col, ground, below*gm);
-  col=mix(col, vec3(.085,.035,.04), below*(1.-gm)*.5*smoothstep(foldY-.28,foldY,p.y));
-  float iy=(p.y-foldY)/span;
-  float shear=.30*sin(T*.13)+M.x*.14+H*.3;
-  vec4 f1=bld(vec2(uv.x+iy*shear*.12, 1.-iy), 3.1, 9., -T*.012);
-  vec4 f2=bld(vec2(uv.x+iy*shear*.2, (1.-iy)*1.12), 7.7, 14., -T*.02);
-  vec3 flip=f2.rgb*.7; float fm=f2.a;
-  flip=mix(flip,f1.rgb*.85,f1.a); fm=max(fm,f1.a);
-  flip=mix(flip, vec3(.26,.07,.07), .3*smoothstep(.5,.0,iy));
-  float above=smoothstep(foldY-.004, foldY+.004, p.y)*smoothstep(fold2+.02, fold2-.06, p.y);
-  col=mix(col, flip, above*fm);
-  float ty2=(p.y-fold2)/span;
-  vec4 t1=bld(vec2(uv.x+ty2*shear*.06, ty2*1.3), 12.3, 22., T*.03);
-  float top=smoothstep(fold2-.004, fold2+.004, p.y);
-  col=mix(col, t1.rgb*.45+vec3(.04,.012,.016), top*t1.a*.85);
-  col+=vec3(1.,.32,.24)*exp(-abs(p.y-foldY)*46.)*.4;
-  col+=vec3(1.,.48,.38)*exp(-abs(p.y-fold2)*60.)*.22;
-  vec2 r=rot(p-vec2(.0,.36), .35+T*.04+M.x*.05);
-  float dm=max(abs(r.x)*.82+abs(r.y)*.58, abs(r.y)*1.05);
-  col=mix(col, vec3(.010,.008,.012), smoothstep(.132,.128,dm)*.94);
-  col+=vec3(1.,.95,.9)*smoothstep(.004,0.,abs(dm-.13))*(.5+.5*sin(T*.8))*.6;
-  for(int i=0;i<3;i++){
-    float fi=float(i);
-    vec2 ep=vec2((fract(h1(vec2(fi,2.))+T*(.012+.006*fi))-.5)*asp, fract(h1(vec2(fi,5.))-T*(.03+.01*fi))-.5);
-    float d=length((p-ep)*vec2(1.,1.4));
-    col+=vec3(1.,.55,.3)*exp(-d*d*900.)*.45;
-  }
-  col*=1.-.6*pow(length(p*vec2(.8,1.05)),2.2);
-  col=aces(col*1.1);
-  return pow(col,vec3(.4545));
-}
-void main(){ gl_FragColor=vec4(sFold(gl_FragCoord.xy/R),1.); }
-`,
-`/* 5 灯：窗、海、拉绳。灯绳可以被拉下，灯灭后窗外更亮。 */
+`/* 4 灯：窗、海、拉绳。灯绳可以被拉下，灯灭后窗外更亮。 */
 vec3 sea(vec2 u){
   float hz=.34;
   vec3 sky=mix(vec3(.62,.42,.30),vec3(.16,.22,.32),smoothstep(hz,.95,u.y));
@@ -382,7 +293,7 @@ vec3 sLamp(vec2 uv){
 }
 void main(){ gl_FragColor=vec4(sLamp(gl_FragCoord.xy/R),1.); }
 `,
-`/* 6 视界：史瓦西黑洞，光线在引力下弯折 */
+`/* 5 视界：史瓦西黑洞，光线在引力下弯折 */
 vec3 stars(vec3 d){
   vec3 c=vec3(0.);
   for(int k=0;k<2;k++){
@@ -400,11 +311,11 @@ vec3 stars(vec3 d){
 }
 vec3 sHole(vec2 uv){
   vec2 p=(uv-.5)*vec2(R.x/R.y,1.);
-  float yaw=.62+sin(T*.05)*.14+M.x*.10, pit=.30+M.y*.07;
-  float asp=R.x/R.y; float dist=asp<1.?34.:21.;
+  float yaw=.3+sin(T*.03)*.08+M.x*.06, pit=.075+M.y*.02;
+  float asp=R.x/R.y; float dist=asp<1.?44.:30.;
   vec3 ro=vec3(sin(yaw)*cos(pit),sin(pit),-cos(yaw)*cos(pit))*dist;
   vec3 fw=normalize(-ro), rt=normalize(cross(vec3(0,1,0),fw)), up=cross(fw,rt);
-  vec3 v=normalize(p.x*rt+p.y*up+1.30*fw);
+  vec3 v=normalize(p.x*rt+p.y*up+1.7*fw);
   vec3 pos=ro, col=vec3(0.); float tr=1.;
   vec3 cr=cross(pos,v); float hh=dot(cr,cr);
   for(int i=0;i<200;i++){
@@ -416,14 +327,14 @@ vec3 sHole(vec2 uv){
     if(pos.y*np.y<0.){
       vec3 hp=mix(pos,np,pos.y/(pos.y-np.y)); float hr=length(hp.xz);
       if(hr>2.6&&hr<9.){
-        float ang=atan(hp.z,hp.x)-T*1.45/pow(hr,1.5)+.35*sin(hr*1.8-T*.5);
+        float ang=atan(hp.z,hp.x)-T*.9/pow(hr,1.5);
         vec2 q=vec2(cos(ang),sin(ang))*hr;
-        float n=fbm(q*1.3+vec2(T*.05,0.))*.45+fbm(vec2(hr*5.,ang*2.2))*.55; n=pow(n,1.4)*1.9;
+        float n=fbm(q*1.1)*.45+fbm(vec2(hr*5.,ang*1.5))*.55; n=pow(n,1.6)*1.6;
         float prof=smoothstep(2.6,3.,hr)*smoothstep(9.,4.5,hr);
         float temp=pow(3./hr,1.1);
         vec3 tang=normalize(vec3(-hp.z,0.,hp.x));
         float beta=sqrt(.5/hr), cs=dot(tang,-normalize(v));
-        float g=1./(1.-beta*cs*.95); g=pow(g,2.8);
+        float g=1./(1.-beta*cs*.75); g=pow(g,2.4);
         vec3 dc=mix(vec3(.9,.32,.08),vec3(1.,.86,.66),clamp(temp*g*.8,0.,1.))*(.5+2.6*temp*temp)*g;
         float da=clamp(prof*(.2+.8*n),0.,1.);
         col+=tr*dc*da; tr*=1.-da*.85;
@@ -439,7 +350,7 @@ vec3 sHole(vec2 uv){
 }
 void main(){ gl_FragColor=vec4(sHole(gl_FragCoord.xy/R),1.); }
 `,
-`/* 7 双星落：塔图因的黄昏——两轮落日、沙脊上的人影、湿气蒸发器 */
+`/* 6 双星落：塔图因的黄昏——两轮落日、沙脊上的人影、湿气蒸发器 */
 vec3 L1, L2; vec2 CAM;
 float rg(float fx){ return -.17+.06*exp(-pow((fx-.36)/.34,2.))+.006*sin(fx*7.+1.); }
 float box(vec2 p,vec2 c,vec2 h,float px){ vec2 d=abs(p-c)-h; return 1.-smoothstep(-px,px,max(d.x,d.y)); }
@@ -710,7 +621,7 @@ IMGS.forEach((src, i) => {
   const im = new Image(); im.decoding = 'async';
   im.onload = () => { if (!ok) return; gl.bindTexture(gl.TEXTURE_2D, imgTex[i]);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im); aspects[i] = im.width / im.height; };
-  im.src = src + '?v=8';
+  im.src = src + '?v=9';
 });
 
 /* ── 尺寸 ─── */
@@ -779,14 +690,11 @@ function note(msg, ms = 3600) {
   noteTimer = setTimeout(() => noteEl.classList.remove('on'), ms);
 }
 
-let lastForward = 0, acc = 0;
 function go(n) {
   n = Math.max(INTRO, Math.min(WORKS, n));
   if (n === cur || busy) return;
-  if (n > cur) lastForward = performance.now();
-  acc = 0;
   const prev = cur; cur = n;
-  if (prev === INTRO) { clearTimeout(replyTimer); clearTimeout(enterTimer); }
+  if (prev === INTRO) clearTimeout(enterTimer);
   setChrome(n);
   if (n === INTRO) { caption(-1); resetChat(); lockUntil = performance.now() + 1200; return; }
   if (n === WORKS) { $('#works').focus({ preventScroll: true }); caption(-1); lockUntil = performance.now() + 1300; return; }
@@ -815,7 +723,7 @@ function frame(now) {
   cord *= .92;
   alert *= .965;
   body.classList.toggle('lamp-off', !lampOn && cur === LAMP);
-  body.classList.toggle('alert', alert > .25 && (cur === HOUSE || cur === FOLD));
+  body.classList.toggle('alert', alert > .25 && cur === HOUSE);
   if (ok && cur !== INTRO && (cur !== WORKS || busy)) {
     if (busy) renderScene(0, sA, now);
     renderScene(1, sB, now);
@@ -840,37 +748,30 @@ function perf(now) {
 }
 
 /* ── 开场：聊天框 ─────────────────────── */
-const chat = $('.chat'), txt = $('.txt', chat), thread = $('.thread', chat);
+const chat = $('.chat'), txt = $('.txt', chat);
 const MSG = '我喜欢你';
-const ASK = '难不成你喜欢我？', DENY = '哈哈哪有，错觉吧';
-let typed = 0, typer = 0, sending = false, replyTimer = 0, enterTimer = 0;
-function bubble(text, mine, tail) {
-  const b = document.createElement('div');
-  b.className = 'bubble' + (mine ? '' : ' in');
-  const span = document.createElement('span'); span.textContent = text; b.appendChild(span);
-  if (tail) { const sm = document.createElement('small'); sm.textContent = tail; b.appendChild(sm); }
-  thread.appendChild(b); return b;
-}
+const ASK = '你刚刚欲言又止想说什么？', SENT = '哈哈没事';
+let typed = 0, typer = 0, sending = false, enterTimer = 0;
 function typeOn() {
   clearTimeout(typer); typed = 0; txt.textContent = ''; chat.classList.remove('ready');
   const step = () => { txt.textContent = MSG.slice(0, ++typed);
     if (typed < MSG.length) typer = setTimeout(step, 260 + Math.random() * 260); else chat.classList.add('ready'); };
-  typer = setTimeout(step, reduce ? 0 : 1500);
+  typer = setTimeout(step, reduce ? 0 : 1100);
 }
 function resetChat() {
-  sending = false; clearTimeout(replyTimer); clearTimeout(enterTimer);
+  sending = false; clearTimeout(enterTimer);
   $$('.bubble').forEach(b => b.remove()); chat.classList.remove('sent');
-  bubble(ASK, false); typeOn();
+  const q = document.createElement('div'); q.className = 'bubble in';
+  const s = document.createElement('span'); s.textContent = ASK; q.appendChild(s);
+  chat.appendChild(q); typeOn();
 }
 function send() {
   if (sending || cur !== INTRO) return; sending = true;
   clearTimeout(typer); txt.textContent = '';
-  bubble(MSG, true, '已送达'); chat.classList.add('sent');
-  replyTimer = setTimeout(() => {
-    if (cur !== INTRO) return;
-    bubble(DENY, false);
-    enterTimer = setTimeout(() => { if (cur === INTRO) go(0); }, reduce ? 0 : 1700);
-  }, reduce ? 0 : 1100);
+  const b = document.createElement('div'); b.className = 'bubble';
+  b.innerHTML = '<span></span><small>已读</small>'; b.firstChild.textContent = SENT;
+  chat.appendChild(b); chat.classList.add('sent');
+  enterTimer = setTimeout(() => { if (cur === INTRO) go(0); }, reduce ? 0 : 1500);
 }
 chat.addEventListener('click', send);
 chat.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); send(); } });
@@ -892,11 +793,6 @@ function interact(nx, ny) {
     note('（它朝你的方向偏了一点。别盯着太久。）');
     return;
   }
-  if (cur === FOLD) {
-    alert = 1;
-    note('（城市又折了一次。别数层数。）');
-    return;
-  }
   if (cur >= 0 && cur < NS) {
     note('（这一幕只是看着你。继续往下。）', 2200);
   }
@@ -914,10 +810,9 @@ plate.addEventListener('keydown', e => {
 
 /* ── 输入 ─────────────────────── */
 const works = $('#works');
-let accT = 0;
+let acc = 0, accT = 0;
 function step(d) {
   if (cur === INTRO) { if (d > 0) send(); return; }
-  if (d < 0 && performance.now() - lastForward < 700) return;
   go(cur + d);
 }
 addEventListener('wheel', e => {
@@ -976,6 +871,6 @@ setInterval(tickObserver, 1000); tickObserver();
 
 addEventListener('resize', resize);
 setChrome(INTRO); resize(); resetChat(); caption(-1);
-if (ok) [0, 1, 2, 3, 4, 5, 6, 7].forEach((i, k) => setTimeout(() => prog(i), 300 + k * 400));
+if (ok) [0, 1, 2, 3, 4, 5, 6].forEach((i, k) => setTimeout(() => prog(i), 300 + k * 450));
 requestAnimationFrame(frame);
 })();
