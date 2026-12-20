@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>对方正在输入…</title>
+<meta name="description" content="一个只有聊天框的页面。">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="../favicon.ico">
+<style>
+@font-face{font-family:"Song";src:url(../assets/fonts/song-light.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:"Song";src:url(../assets/fonts/song-regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Garamond";src:url(../assets/fonts/garamond-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+:root{--ink:#050505;--paper:#ebe5d8;--dim:rgba(235,229,216,.55);--faint:rgba(235,229,216,.24);--seal:#9e2a20;
+  --song:"Song","Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;--latin:"Garamond","Cormorant Garamond",serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);color:var(--paper)}
+body{font:300 16px/1.8 var(--song);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;height:100dvh}
+a{color:inherit}
+header{display:flex;justify-content:space-between;align-items:baseline;padding:26px clamp(20px,4vw,48px) 0;font-size:13px;letter-spacing:.4em;color:var(--faint)}
+header a{text-decoration:none;transition:color .4s}header a:hover{color:var(--paper)}
+#status{font:italic 400 14px/1 var(--latin);letter-spacing:.14em;min-height:1em;transition:opacity .6s}
+#log{flex:1;overflow-y:auto;padding:8vh clamp(20px,4vw,48px) 24px;display:flex;flex-direction:column;gap:18px;
+  max-width:720px;width:100%;margin:0 auto;scrollbar-width:none}
+#log::-webkit-scrollbar{display:none}
+.m{max-width:78%;padding:11px 18px;border:1px solid rgba(235,229,216,.16);border-radius:2px;letter-spacing:.08em;
+  opacity:0;transform:translateY(8px);animation:in .7s cubic-bezier(.16,1,.3,1) forwards;white-space:pre-wrap;word-break:break-word}
+.m.me{align-self:flex-end;border-color:rgba(158,42,32,.55)}
+.m.it{align-self:flex-start;color:rgba(235,229,216,.86)}
+.m.sys{align-self:center;border:0;font-size:12px;letter-spacing:.3em;color:var(--faint);padding:0}
+.m.gone{color:var(--faint);text-decoration:line-through;text-decoration-color:rgba(235,229,216,.2)}
+@keyframes in{to{opacity:1;transform:none}}
+.dots{display:inline-flex;gap:6px;padding:6px 0}
+.dots i{width:5px;height:5px;border-radius:50%;background:var(--dim);animation:tp 1.4s infinite}
+.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+@keyframes tp{0%,60%,100%{opacity:.2}30%{opacity:1}}
+form{display:flex;gap:12px;max-width:720px;width:100%;margin:0 auto;padding:16px clamp(20px,4vw,48px) calc(22px + env(safe-area-inset-bottom))}
+input{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid rgba(235,229,216,.22);color:var(--paper);
+  font:300 16px/1.6 var(--song);letter-spacing:.08em;padding:10px 2px;outline:none;transition:border-color .5s}
+input:focus{border-color:rgba(235,229,216,.6)}
+input::placeholder{color:var(--faint)}
+button{background:none;border:1px solid rgba(235,229,216,.25);color:var(--paper);font:400 14px/1 var(--song);letter-spacing:.3em;
+  padding:0 20px;cursor:pointer;transition:.4s}
+button:hover{background:var(--paper);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;opacity:1!important;transform:none!important}}
+</style>
+</head>
+<body>
+<header><a href="../">← 聊天框战神</a><span id="status" aria-live="polite"></span></header>
+<main id="log" aria-live="polite"></main>
+<form id="f" autocomplete="off">
+  <input id="q" maxlength="80" placeholder="说点什么" aria-label="输入消息">
+  <button>发送</button>
+</form>
+<script>
+(() => {
+'use strict';
+const log = document.getElementById('log'), q = document.getElementById('q'), st = document.getElementById('status');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function add(text, cls) {
+  const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text;
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+function dots() {
+  const d = document.createElement('div'); d.className = 'm it';
+  d.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+
+/* 回答不靠模型，只靠几条朴素的规则：认出问题的形状，然后回一句。 */
+const R = [
+  [/^(在吗|在不在|在\?|在？|hello|hi|你好)/i, ['在。', '一直在。', '在的，你说。']],
+  [/(你是谁|你叫什么|who are you)/i, ['一个聊天框。没有别的了。', '我是你打开的这个页面。', '聊天框战神的聊天框。']],
+  [/(吃了吗|吃饭|饿)/, ['还没。聊天框不吃饭，但会等你吃完。', '去吃吧，我在这。']],
+  [/(晚安|睡了|睡觉)/, ['晚安。', '去睡吧，消息我替你留着。', '好梦。']],
+  [/(早|早上好|早安)/, ['早。', '天亮了，窗外是海吗？']],
+  [/(喜欢|爱)/, ['这两个字打出来比说出口容易。', '先存草稿吧。']],
+  [/(对不起|抱歉|sorry)/i, ['没关系。', '我没往心里去。聊天框也没有心。']],
+  [/(谢谢|感谢|thx|thanks)/i, ['不客气。', '应该的。']],
+  [/(无聊|好闲|没事做)/, ['那就往上翻翻聊天记录。', '无聊的时候，人最会打字。']],
+  [/(哈哈|笑死|hhh|233)/i, ['哈哈。', '（也笑了一下）']],
+  [/(累|难过|伤心|烦|emo)/i, ['嗯。我听着。', '慢慢打，不急。', '发出去之前可以删，发出去之后也可以。']],
+  [/(为什么|why)/i, ['不知道。但你问出来就好受一点了吧。', '有些事没有为什么。']],
+  [/(怎么|如何|how)/i, ['先别急，一步一步来。', '你其实已经知道答案了。']],
+  [/(什么时候|多久|when)/i, ['快了。', '等对方正在输入消失的时候。']],
+  [/(吗|嘛|\?|？)$/, ['也许。', '你觉得呢？', '是的。……也可能不是。', '这个问题我想了很久，但没打出来。']],
+];
+const ELSE = ['嗯。', '我在听。', '然后呢？', '好。', '收到。', '……', '你继续。'];
+/* 有时它会先打一句，删掉，再发另一句 */
+const DRAFTS = ['其实我', '我想说', '你是不是', '我觉得我们', '算了'];
+
+function answer(t) {
+  for (const [re, a] of R) if (re.test(t)) return pick(a);
+  return pick(ELSE);
+}
+let busy = false;
+async function reply(t) {
+  busy = true;
+  await wait(500 + Math.random() * 700);
+  st.textContent = '对方正在输入…';
+  let d = dots();
+  await wait(900 + Math.random() * 1400);
+  if (Math.random() < .22) {
+    st.textContent = ''; d.remove();
+    await wait(1100);
+    st.textContent = '对方正在输入…'; d = dots();
+    await wait(1200 + Math.random() * 900);
+  }
+  d.remove(); st.textContent = '';
+  add(answer(t), 'it');
+  if (Math.random() < .12) {
+    await wait(1600);
+    const g = add(pick(DRAFTS), 'it');
+    await wait(1800);
+    g.classList.add('gone'); g.textContent = '此消息已撤回';
+  }
+  busy = false;
+}
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = q.value.trim(); if (!t) return;
+  add(t, 'me'); q.value = '';
+  if (!busy) reply(t);
+});
+(async () => {
+  add('今天', 'sys');
+  await wait(900);
+  st.textContent = '对方正在输入…'; const d = dots();
+  await wait(1600); d.remove(); st.textContent = '';
+  add('在吗', 'it');
+  q.focus({ preventScroll: true });
+})();
+})();
+</script>
+</body>
+</html>

@@ -1,12 +1,11 @@
 (() => {
 'use strict';
 /* ============================================================
-   不系舟 —— 单画布舞台
-   0 灯（心灵杀手）  1 风雪（影之刃零）  2 疾风（对马岛之魂）
-   3 王城（艾尔登法环）  4 视界（星际穿越）  5 双星落（星球大战）
-   6 作品（叠在双星落之上的面板）
-   换幕的过渡取材自《控制》：希斯的碎裂、烟灰缸迷宫的错动、
-   海伦德的棱体、希斯的红色干扰、星界的方形回廊。
+   单画布舞台
+   0 灯（心灵杀手）  1 太古屋（控制）  2 异象（盗梦空间 / 奇异博士）
+   3 风雪（影之刃零）  4 疾风（对马岛之魂）  5 王城（艾尔登法环）
+   6 视界（星际穿越）  7 双星落（星球大战）  8 作品
+   过渡：墨迹化开、海伦德棱体、镜像扭转、风、赐福之光、希斯干扰、星界回廊。
    ============================================================ */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -14,8 +13,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const body = document.body;
 
-const NODS = ['', '影之刃零', '对马岛之魂', '艾尔登法环', '星际穿越', '星球大战', ''];
-const LAST = 6;
+const NODS = ['', '控制', '盗梦空间 · 奇异博士', '影之刃零', '对马岛之魂', '艾尔登法环', '星际穿越', '星球大战', ''];
+const LAST = 8, NV = 6, HOLE = 6, DUNE = 7;
 
 /* ── 着色器 ─────────────────────── */
 const COMMON = `
@@ -53,7 +52,25 @@ vec3 sRoom(vec2 uv){
 
 void main(){ gl_FragColor=vec4(sRoom(gl_FragCoord.xy/R),1.); }
 `,
-`/* 1 风雪 */
+`/* 1 太古屋：冷光、浮尘 */
+vec3 sHouse(vec2 uv){
+  vec3 c=cover(tv,AS,uv,1.03,M*.006);
+  vec2 p=uv*vec2(R.x/R.y,1.)*9.; p.y+=T*.05; p.x+=sin(p.y*.7+T*.2)*.15;
+  vec2 id=floor(p), f=fract(p)-.5; float h=h1(id+7.);
+  c+=vec3(.85,.88,1.)*smoothstep(.06,0.,length(f-(h2(id)-.5)*.6))*step(.86,h)*.12;
+  return c*vec3(.97,.97,1.03);
+}
+void main(){ gl_FragColor=vec4(sHouse(gl_FragCoord.xy/R),1.); }
+`,
+`/* 2 异象：折叠的城市 */
+vec3 sCity(vec2 uv){
+  vec3 c=cover(tv,AS,uv,1.03,M*.006);
+  c=mix(vec3(luma(c)),c,.85)*vec3(.95,1.,1.05);
+  return c;
+}
+void main(){ gl_FragColor=vec4(sCity(gl_FragCoord.xy/R),1.); }
+`,
+`/* 3 风雪 */
 float flake(vec2 uv,float sc,float sp,float sz,float dr){
   vec2 p=uv*vec2(R.x/R.y,1.)*sc; p.y+=T*sp; p.x+=T*sp*dr+sin(T*.4+p.y*.35)*.25;
   vec2 id=floor(p), f=fract(p)-.5; float h=h1(id);
@@ -72,7 +89,7 @@ vec3 sSnow(vec2 uv){
 
 void main(){ gl_FragColor=vec4(sSnow(gl_FragCoord.xy/R),1.); }
 `,
-`/* 2 疾风：风向前吹，汇向远方 */
+`/* 4 疾风：风向前吹，汇向远方 */
 vec3 sRide(vec2 uv){
   vec3 c=cover(tv,AS,uv,1.03,M*.006);
   vec2 vp=vec2(.52,.56); vec2 d=(uv-vp)*vec2(R.x/R.y,1.); float r=length(d), a=atan(d.y,d.x);
@@ -86,7 +103,7 @@ vec3 sRide(vec2 uv){
 
 void main(){ gl_FragColor=vec4(sRide(gl_FragCoord.xy/R),1.); }
 `,
-`/* 3 王城：金色光尘 */
+`/* 5 王城：金色光尘 */
 vec3 sGold(vec2 uv){
   vec3 c=cover(tv,AS,uv,1.04,M*.007);
   vec2 p=uv*vec2(R.x/R.y,1.)*7.; p.y-=T*.18; p.x+=sin(p.y*.6+T*.3)*.2;
@@ -99,7 +116,7 @@ vec3 sGold(vec2 uv){
 
 void main(){ gl_FragColor=vec4(sGold(gl_FragCoord.xy/R),1.); }
 `,
-`/* 4 视界：史瓦西黑洞，光线在引力下弯折 */
+`/* 6 视界：史瓦西黑洞，光线在引力下弯折 */
 vec3 stars(vec3 d){
   vec3 c=vec3(0.);
   for(int k=0;k<2;k++){
@@ -157,8 +174,19 @@ vec3 sHole(vec2 uv){
 
 void main(){ gl_FragColor=vec4(sHole(gl_FragCoord.xy/R),1.); }
 `,
-`/* 5 双星落：苍茫平原，远丘起伏，两轮落日 */
+`/* 7 双星落：塔图因的黄昏——两轮落日、沙脊上的人影、湿气蒸发器 */
 vec3 L1, L2; vec2 CAM;
+float rg(float fx){ return -.17+.06*exp(-pow((fx-.36)/.34,2.))+.006*sin(fx*7.+1.); }
+float box(vec2 p,vec2 c,vec2 h,float px){ vec2 d=abs(p-c)-h; return 1.-smoothstep(-px,px,max(d.x,d.y)); }
+float vap(vec2 p,float fx,float W,float sc,float px){
+  float x=fx*W, y=rg(fx), hv=.075*sc; float m=0.;
+  m=max(m,box(p,vec2(x,y+hv*.5),vec2(.0016*sc,hv*.5),px));
+  m=max(m,box(p,vec2(x,y+hv*.56),vec2(.0095*sc,.0011*sc+px*.3),px));
+  m=max(m,box(p,vec2(x,y+hv*.8),vec2(.0065*sc,.0011*sc+px*.3),px));
+  m=max(m,box(p,vec2(x,y+hv*1.02),vec2(.0035*sc,.004*sc),px));
+  m=max(m,box(p,vec2(x,y+hv*.08),vec2(.006*sc,.012*sc),px));
+  return m;
+}
 float Hm(vec2 p){
   float far=0.;
   float hills=(fbm3(p*vec2(.0011,.0008))-.4)*14.;
@@ -174,21 +202,21 @@ vec3 sky(vec3 rd,float disk){
   float a=max(dot(rd,L1),0.), b=max(dot(rd,L2),0.);
   c+=vec3(1.,.5,.22)*pow(a,24.)*.35+vec3(1.,.24,.08)*pow(b,30.)*.22;
   c+=disk*(vec3(1.,.6,.3)*pow(a,600.)*1.2+vec3(1.,.28,.1)*pow(b,800.)*1.);
-  c+=disk*vec3(1.,.93,.82)*16.*smoothstep(.99989,.99992,a);
-  c+=disk*vec3(1.,.42,.2)*12.*smoothstep(.99992,.99994,b);
+  c+=disk*vec3(1.,.95,.85)*16.*smoothstep(.99962,.99967,a);
+  c+=disk*vec3(1.,.5,.22)*11.*smoothstep(.99974,.99978,b);
   vec2 cp=rd.xz/(rd.y+.05)*1.2+vec2(T*.008,0.);
   float cl=smoothstep(.56,.86,fbm(cp*vec2(.5,2.6)))*smoothstep(.0,.05,rd.y)*smoothstep(.3,.06,rd.y);
   c=mix(c,vec3(.5,.17,.11)*(.35+1.6*pow(a,6.)),cl*.55);
   return c;
 }
 vec3 sDune(vec2 uv){
-  float s1=.105-.02*(.5+.5*sin(T*.011)), s2=s1-.042;
-  L1=normalize(vec3(sin(.09)*cos(s1),sin(s1),cos(.09)*cos(s1)));
-  L2=normalize(vec3(sin(.16)*cos(s2),sin(s2),cos(.16)*cos(s2)));
+  float s1=.125-.025*(.5+.5*sin(T*.02)), s2=s1-.05;
+  L1=normalize(vec3(sin(.03)*cos(s1),sin(s1),cos(.03)*cos(s1)));
+  L2=normalize(vec3(sin(.13)*cos(s2),sin(s2),cos(.13)*cos(s2)));
   vec2 p=(uv-.5)*vec2(R.x/R.y,1.);
   float asp=R.x/R.y;
   vec3 fw=normalize(vec3(.12+M.x*.02,(asp<1.?.03:-.005)+M.y*.008,1.));
-  float tt=T*4.;
+  float tt=T*.6;
   vec3 ro=vec3(.12*tt,0.,tt); CAM=ro.xz;
   ro.y=Hm(ro.xz)+4.;
   vec3 rt=normalize(cross(vec3(0,1,0),fw)), up=cross(fw,rt);
@@ -236,6 +264,19 @@ vec3 sDune(vec2 uv){
     }
   }
   col+=vec3(.9,.42,.2)*fbm(vec2(uv.x*2.5-T*.04,uv.y*16.))*.025*smoothstep(.6,.35,uv.y);
+  // 前景剪影
+  float W=asp*.5, px=1.2/R.y, fx=p.x/W;
+  float m=1.-smoothstep(-px,px,p.y-rg(fx));
+  float xf=.3*W, yf=rg(.3)-.004, hf=.105, k=hf/.062;
+  m=max(m,box(p,vec2(xf,yf+hf*.5),vec2(.0062*k,hf*.27),px));
+  m=max(m,box(p,vec2(xf-.0013*k,yf+hf*.2),vec2(.0072*k,hf*.2),px)*(1.-box(p,vec2(xf-.0013*k,yf+hf*.13),vec2(.0011*k,hf*.13),px)));
+  m=max(m,1.-smoothstep(-px,px,length(p-vec2(xf,yf+hf*.86))-.0068*k));
+  m=max(m,box(p,vec2(xf,yf+hf*.74),vec2(.0035*k,.006*k),px));
+  m=max(m,box(p,vec2(xf+.0075*k,yf+hf*.42),vec2(.0016*k,hf*.17),px));
+  m=max(m,vap(p,.5,W,1.5,px)); m=max(m,vap(p,.68,W,1.05,px)); m=max(m,vap(p,-.24,W,.7,px));
+  vec2 dc=vec2(-.62*W,rg(-.62)); m=max(m,(1.-smoothstep(-px,px,length((p-dc)*vec2(1.,1.25))-.034))*step(dc.y-.01,p.y));
+    vec3 sc=vec3(.045,.02,.016)+vec3(1.,.45,.2)*.025*smoothstep(-.3,.3,p.y);
+  col=mix(col,sc,m);
   col=aces(col*1.1);
   return pow(col,vec3(.4545));
 }
@@ -272,37 +313,35 @@ float inb(vec2 u){ vec2 q=step(vec2(0.),u)*step(u,vec2(1.)); return q.x*q.y; }
 vec3 SA(vec2 u){ return texture2D(ta,clamp(u,.001,.999)).rgb*inb(u); }
 vec3 SB(vec2 u){ return texture2D(tb,clamp(u,.001,.999)).rgb*inb(u); }
 /* ── 过渡 ── */
+vec3 zb(vec2 uv,float amt,bool a){ /* 径向推镜模糊 */
+  vec3 c=vec3(0.); vec2 d=uv-.5;
+  for(int i=0;i<8;i++){ float k=1.-amt*float(i)/8.; vec2 u=.5+d*k; c+=a?SA(u):SB(u); }
+  return c/8.;
+}
 vec3 trans(vec2 uv){
-  float p=P; float asp=R.x/R.y;
-  if(K<.5){ /* 希斯碎裂：画面裂成棱面逐片翻转 */
-    vec2 q=uv*vec2(asp,1.)*3.6; vec2 g=floor(q), f=fract(q);
-    float md=9., md2=9.; vec2 mc=vec2(0.);
-    for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
-      vec2 o=vec2(float(i),float(j)); vec2 rr=o+h2(g+o)-f; float d=dot(rr,rr);
-      if(d<md){ md2=md; md=d; mc=g+o+h2(g+o); } else if(d<md2) md2=d;
-    }
-    float edge=sqrt(md2)-sqrt(md);
-    float dl=h1(mc)*.5; float lp=ease((p-dl)/.5);
-    float fl=cos(lp*3.14159);
-    vec2 cc=mc/(vec2(asp,1.)*3.6); vec2 ax=normalize(h2(mc+5.)-.5);
-    vec2 d=uv-cc; float al=dot(d,ax);
-    vec2 su=cc+d-ax*al+ax*al/max(abs(fl),.06);
-    vec3 c=lp<.5?SA(su):SB(su);
-    c*=.35+.65*abs(fl);
-    c=mix(c,c*vec3(1.5,.35,.3),(1.-abs(fl))*.55);
-    c+=vec3(1.,.96,.92)*smoothstep(.05,0.,edge)*sin(p*3.14159)*.9;
-    return c;
+  float p=P; float asp=R.x/R.y; float s=sin(p*3.14159);
+  if(K<.5){ /* 墨晕：明暗处先行化开，缓慢沉入下一幕 */
+    vec2 ua=.5+(uv-.5)*(1.-.04*p), ub=.5+(uv-.5)*(1.+.04*(1.-p));
+    vec3 a=SA(ua), b=SB(ub);
+    float n=fbm(uv*vec2(asp,1.)*2.2+vec2(T*.03,0.))*.75+luma(b)*.25;
+    float th=mix(-.15,1.05,p);
+    float m=smoothstep(th-.18,th+.18,1.-n);
+    vec3 c=mix(a,b,m);
+    return c*(1.-.35*s);
   }
-  if(K<1.5){ /* 烟灰缸迷宫：墙体成列错动 */
-    float x=uv.x*9.; float ci=floor(x); float hh=h1(vec2(ci,3.));
-    float e=ease((p-hh*.35)/.65); float dir=mod(ci,2.)<1.?1.:-1.;
-    vec3 c; float b;
-    if(dir>0.){ b=e; c=uv.y>=e?SA(uv-vec2(0.,e)):SB(uv+vec2(0.,1.-e)); }
-    else { b=1.-e; c=uv.y<=1.-e?SA(uv+vec2(0.,e)):SB(uv-vec2(0.,1.-e)); }
-    float act=step(.001,e)*step(e,.999);
-    c*=1.-act*.65*smoothstep(.06,0.,abs(uv.y-b));
-    float seam=min(fract(x),1.-fract(x));
-    c*=1.-sin(p*3.14159)*.8*smoothstep(.04,0.,seam);
+  if(K<1.5){ /* 折叠：旧世界像纸一样向上翻折，露出颠倒的城市 */
+    float e=smoothstep(0.,1.,p);
+    float edge=e*1.08-.04;
+    vec3 c;
+    if(uv.y>edge){
+      float span=max(1.-edge,.001); float w=(uv.y-edge)/span;
+      vec2 u=vec2(.5+(uv.x-.5)*(1.-.22*e*(1.-w)),w);
+      c=SA(u)*(1.-.55*e*(1.-w));
+    } else {
+      float w=uv.y/max(edge,.001);
+      c=SB(.5+(uv-.5)*(1.+.1*(1.-e)))*(.55+.45*smoothstep(0.,.6,1.-w+.4*e));
+    }
+    c+=vec3(.92,.95,1.)*smoothstep(.005,0.,abs(uv.y-edge))*s*.5;
     return c;
   }
   if(K<2.5){ /* 海伦德：黑色棱体自中心升起、旋转、张开，吞下旧世界 */
@@ -326,9 +365,31 @@ vec3 trans(vec2 uv){
     c+=vec3(1.,.97,.92)*smoothstep(.004,0.,abs(dm-rad-.25*core))*core*.8;
     return c;
   }
-  if(K<3.5){ /* 希斯干扰：红色扫描撕裂，被吸入中心 */
-    float s=sin(p*3.14159);
-    vec2 u=uv; u.x+=(h1(vec2(floor(uv.y*90.),floor(T*24.)))-.5)*.06*s*s;
+  if(K<3.5){ /* 风：沿风向横扫，雪化为风 */
+    vec2 q=uv*vec2(asp,1.);
+    float n=fbm(vec2(q.x*.8,q.y*6.)+vec2(0.,T*.05))*.6+fbm(q*3.)*.4;
+    float x=uv.x*.75+n*.35;
+    float th=mix(-.2,1.15,p);
+    float m=smoothstep(th+.12,th-.12,x);
+    float sm=smoothstep(.25,0.,abs(x-th))*s;
+    vec3 a=SA(uv-vec2(sm*.05,0.)), b=SB(uv+vec2((1.-m)*.03*s,0.));
+    vec3 c=mix(a,b,m);
+    c+=vec3(1.,.98,.94)*sm*.12;
+    return c;
+  }
+  if(K<4.5){ /* 赐福：远方一点金光漫开 */
+    vec2 c0=(uv-vec2(.5,.56))*vec2(asp,1.);
+    float r=length(c0);
+    float rad=mix(0.,1.3,smoothstep(.1,.9,p));
+    float m=smoothstep(rad,rad-.35,r);
+    vec3 a=zb(uv,.06*s,true), b=zb(uv,.08*(1.-p),false);
+    vec3 c=mix(a,b,m);
+    c+=vec3(1.,.82,.5)*exp(-abs(r-rad)*9.)*s*.35;
+    c+=vec3(1.,.85,.6)*exp(-r*5.)*s*.25;
+    return c;
+  }
+  if(K<5.5){ /* 希斯干扰：红色扫描撕裂，被吸入中心 */
+    vec2 u=uv; u.x+=(h1(vec2(floor(uv.y*90.),floor(T*24.)))-.5)*.04*s*s;
     vec2 ua=.5+(u-.5)*(1.-.55*p*p);
     vec2 ub=.5+(u-.5)*(1.+(1.-p)*(1.-p)*1.4);
     float n=fbm(uv*3.+vec2(0.,T*.2));
@@ -336,8 +397,8 @@ vec3 trans(vec2 uv){
     vec3 c=n<th?SB(ub):SA(ua);
     float rim=smoothstep(.012,0.,abs(n-th));
     float halo=smoothstep(.05,0.,abs(n-th));
-    c=mix(c,vec3(luma(c))*vec3(1.4,.25,.22),s*.35);
-    c+=vec3(1.,.1,.06)*(rim*1.6+halo*.18)*s;
+    c=mix(c,vec3(luma(c))*vec3(1.4,.25,.22),s*.3);
+    c+=vec3(1.,.1,.06)*(rim*1.4+halo*.15)*s;
     return c;
   }
   /* 星界：方形回廊层层翻转 */
@@ -345,7 +406,6 @@ vec3 trans(vec2 uv){
   float e=ease((p-rg*.055)/.42); float dir=mod(rg,2.)<1.?1.:-1.;
   vec2 ra=rot(c0,dir*e*1.5708), rb=rot(c0,dir*(e-1.)*1.5708);
   vec3 c=e<.5?SA(ra/vec2(asp,1.)+.5):SB(rb/vec2(asp,1.)+.5);
-  float s=sin(p*3.14159);
   float ln=abs(fract(k*9.+.5)-.5)/9.;
   c=mix(c,c*.55,s*.5);
   c+=vec3(.96,.95,.92)*smoothstep(.0025,0.,ln)*s*.75;
@@ -365,10 +425,10 @@ void main(){
 /* ── WebGL：每幕一个程序，画进各自的缓冲；过渡程序把两幕合成 ── */
 const cv = $('#stage');
 const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-const POSTERS = ['film/coast.webp', 'film/snow.jpg', 'film/ride.jpg', 'film/gold.jpg'];
-const VIDS = [null, 'film/snow.mp4', 'film/ride.mp4', 'film/gold.mp4'];
+const POSTERS = ['film/coast.webp', 'film/house.jpg', 'film/city.jpg', 'film/snow.jpg', 'film/ride.jpg', 'film/gold.jpg'];
+const VIDS = [null, 'film/house.mp4', 'film/city.mp4', 'film/snow.mp4', 'film/ride.mp4', 'film/gold.mp4'];
 let ok = !!gl, progs = [], trans = null, fbos = [null, null], vids = [], imgTex = [];
-const aspects = [1.6, 16 / 9, 16 / 9, 16 / 9];
+const aspects = [1.6, 16 / 9, 1920 / 1010, 16 / 9, 1920 / 816, 16 / 9];
 
 function compile(src) {
   const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o);
@@ -402,7 +462,7 @@ if (ok) {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     trans = compile(TRANS);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    for (let i = 0; i < 4; i++) imgTex.push(mkTex());
+    for (let i = 0; i < NV; i++) imgTex.push(mkTex());
   } catch (e) { console.error(e); ok = false; }
 }
 if (!ok) body.classList.add('nogl');
@@ -436,7 +496,7 @@ function wantVideos(list) {
 
 /* ── 尺寸：程序场景按帧时自适应分辨率 ─── */
 let heavyScale = coarse ? .55 : .75;
-const heavy = i => i === 4 || i === 5;
+const heavy = i => i === HOLE || i === DUNE;
 function sceneSize(i) {
   const dpr = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
   const budget = heavy(i) ? 9e5 * heavyScale : 2.4e6;
@@ -461,7 +521,7 @@ function renderScene(slot, i, now) {
   gl.useProgram(P.p);
   gl.uniform2f(P.u.R, F.w, F.h); gl.uniform1f(P.u.T, now / 1000);
   gl.uniform2f(P.u.M, mouse.x, mouse.y); gl.uniform1f(P.u.Q, heavyScale > .5 ? 1 : 0);
-  if (i < 4) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex[i]); gl.uniform1i(P.u.tv, 0); gl.uniform1f(P.u.AS, aspects[i]); }
+  if (i < NV) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex[i]); gl.uniform1i(P.u.tv, 0); gl.uniform1f(P.u.AS, aspects[i]); }
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -484,16 +544,16 @@ function go(n, opts = {}) {
   n = Math.max(0, Math.min(LAST, n));
   if (n === cur || busy) return;
   const prev = cur; cur = n;
-  const target = Math.min(n, 5), canvasNow = sB;
+  const target = Math.min(n, DUNE), canvasNow = sB;
   setChrome(n);
   caps.forEach(c => c.classList.remove('on')); nod.classList.add('out');
   if (n === LAST) { $('#works').focus({ preventScroll: true }); }
   if (prev === 0 && n > 0) flicker();
   if (target !== canvasNow) {
     busy = true; body.classList.add('busy');
-    sA = canvasNow; sB = target; kind = Math.min(Math.min(sA, sB), 4);
+    sA = canvasNow; sB = target; kind = Math.abs(sA - sB) > 1 ? 0 : Math.min(Math.min(sA, sB), 6);
     tStart = performance.now(); prog_ = 0.0001; prog(sB);
-    dur = reduce ? 10 : (Math.abs(sA - sB) > 1 ? 2000 : 1800);
+    dur = reduce ? 10 : 2100;
     wantVideos([sA, sB]);
     setTimeout(() => showCaption(n), dur * .62);
   } else {
@@ -602,6 +662,6 @@ setTimeout(() => wantVideos([0]), 0);
 // 预热后面的视频
 setTimeout(() => vids.forEach(v => v && (v.preload = 'auto')), 2500);
 // 空闲时预编译其余场景
-if (ok) [1, 2, 3, 4, 5].forEach((i, k) => setTimeout(() => prog(i), 1500 + k * 700));
+if (ok) [1, 2, 3, 4, 5, 6, 7].forEach((i, k) => setTimeout(() => prog(i), 1500 + k * 700));
 requestAnimationFrame(frame);
 })();
