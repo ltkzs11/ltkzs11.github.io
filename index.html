@@ -7,27 +7,27 @@
 <meta name="description" content="聊天框战神（ltkzs）的个人主页。七幕画面，一间白屋子。">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.ico">
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/song-regular.woff2?v=10" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/garamond-italic.woff2?v=10" crossorigin>
-<link rel="preload" as="image" href="film/snow.webp?v=10">
-<link rel="stylesheet" href="style.css?v=10">
-<script defer src="main.js?v=10"></script>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/song-regular.woff2?v=11" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/garamond-italic.woff2?v=11" crossorigin>
+<link rel="preload" as="image" href="film/snow.webp?v=11">
+<link rel="stylesheet" href="style.css?v=11">
+<script defer src="main.js?v=11"></script>
 </head>
 <body class="intro">
 <a class="skip" href="#works">跳到作品</a>
 
 <p class="wm" aria-label="聊天框战神">聊天框战神</p>
-<button class="to-works" data-go="7">作品</button>
+<button type="button" class="to-works" data-go="7">作品</button>
 
 <nav class="rail" aria-label="章节">
-  <button data-go="0" aria-label="第一幕 风雪"><span>风雪</span><i></i></button>
-  <button data-go="1" aria-label="第二幕 疾风"><span>疾风</span><i></i></button>
-  <button data-go="2" aria-label="第三幕 赐福"><span>赐福</span><i></i></button>
-  <button data-go="3" aria-label="第四幕 太古屋"><span>太古屋</span><i></i></button>
-  <button data-go="4" aria-label="第五幕 灯"><span>灯</span><i></i></button>
-  <button data-go="5" aria-label="第六幕 视界"><span>视界</span><i></i></button>
-  <button data-go="6" aria-label="第七幕 双星落"><span>双星落</span><i></i></button>
-  <button data-go="7" aria-label="作品"><span>作品</span><i></i></button>
+  <button type="button" data-go="0" aria-label="第一幕 风雪"><span>风雪</span><i></i></button>
+  <button type="button" data-go="1" aria-label="第二幕 疾风"><span>疾风</span><i></i></button>
+  <button type="button" data-go="2" aria-label="第三幕 赐福"><span>赐福</span><i></i></button>
+  <button type="button" data-go="3" aria-label="第四幕 太古屋"><span>太古屋</span><i></i></button>
+  <button type="button" data-go="4" aria-label="第五幕 灯"><span>灯</span><i></i></button>
+  <button type="button" data-go="5" aria-label="第六幕 视界"><span>视界</span><i></i></button>
+  <button type="button" data-go="6" aria-label="第七幕 双星落"><span>双星落</span><i></i></button>
+  <button type="button" data-go="7" aria-label="作品"><span>作品</span><i></i></button>
 </nav>
 
 <!-- 开场：一个聊天框。点发送，才算真正进来。 -->
@@ -62,14 +62,14 @@
       <p>项目基于对比学习的图文跨模态检索。视频按时间抽帧并保留时间戳，Chinese-CLIP（ViT-B/16）把画面和中文描述映射到同一向量空间，按余弦相似度返回最接近的片段与时间点。帧向量离线预计算，文本编码器经 8 位量化后在浏览器中运行，检索全程在本地完成，不需要服务器。</p>
       <ul class="facts">
         <li><span>模型</span>Chinese-CLIP ViT-B/16</li>
-        <li><span>运行</span>浏览器端，ONNX，8 位量化</li>
+        <li><span>运行</span>浏览器端，纯 JS Web Worker，8 位量化</li>
         <li><span>样片</span>33 条</li>
         <li><span>局限</span>单帧检索，难以理解动作的先后</li>
       </ul>
     </article>
 
     <footer class="foot">
-      <button data-go="0">回到开头</button>
+      <button type="button" data-go="-1">回到开头</button>
       <a href="film/credits.txt">影像来源</a>
       <a href="https://github.com/ltkzs11">GitHub</a>
     </footer>
