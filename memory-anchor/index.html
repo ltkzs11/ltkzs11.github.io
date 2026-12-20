@@ -20,9 +20,9 @@
  <h1 id="title">记得那个画面，<br>却想不起是<em>哪一条视频</em>。</h1>
  <p class="lede">用一句话描述你记得的一幕，记忆锚点在视频库中找回它，并直接定位到那一刻。基于 Chinese-CLIP 的图文跨模态检索，模型在你的浏览器里运行。</p>
  <ol class="steps">
-  <li><b>01</b><h3>看</h3><p>先在「看短片」里随意看几条。演示库共 <span data-clip-count>33</span> 条样片，涵盖街景、电影、动物、美食等。</p></li>
-  <li><b>02</b><h3>忆</h3><p>切到「凭记忆找」，不必记得标题，用自己的话写下印象里的画面。</p></li>
-  <li><b>03</b><h3>定位</h3><p>结果按相似度排列，点击时间点即跳到那一秒；还可标记相似或排除，继续缩小范围。</p></li>
+  <li><b>01</b><h3>看</h3><p>先在「看短片」里随意看几条，或试一局「记忆盲盒」。演示库共 <span data-clip-count>33</span> 条样片，涵盖街景、电影、动物、美食等。</p></li>
+  <li><b>02</b><h3>忆</h3><p>切到「凭记忆找」，用自己的话写下印象里的画面；也可直接点「以这一幕找相似」免下载搜图。</p></li>
+  <li><b>03</b><h3>定位</h3><p>结果按相似度排列，并可在「向量星图」里看见语义引力连线；点击时间点即跳到那一秒。</p></li>
  </ol>
 </section>
 
@@ -35,17 +35,26 @@
  </div>
 
  <section id="intro" class="prompt">
-  <div><h2>先看几条短片</h2><p class="subtle">看完后切到「凭记忆找」，试着用自己的话找回其中一幕。</p></div>
-  <button type="button" class="primary" id="go">去凭记忆找 →</button>
+  <div><h2>先看几条短片</h2><p class="subtle">看完后切到「凭记忆找」，或玩一局 3 秒「记忆盲盒」挑战凭印象找回画面。</p></div>
+  <div class="prompt-act">
+   <button type="button" id="blindBox">记忆盲盒</button>
+   <button type="button" class="primary" id="go">去凭记忆找 →</button>
+  </div>
  </section>
 
  <section id="queryArea" hidden>
-  <h2><label for="q">你还记得什么？</label></h2>
+  <div class="query-head">
+   <h2><label for="q">你还记得什么？</label></h2>
+   <div class="query-tools">
+    <button type="button" id="blindBoxRecall">记忆盲盒</button>
+    <button type="button" id="revealBlind" hidden>揭晓答案</button>
+   </div>
+  </div>
   <form id="search"><input id="q" type="search" maxlength="160" required placeholder="一个字、一件东西，或一段模糊的印象" autocomplete="off"><button type="submit" class="primary">搜索</button></form>
   <div class="load-track" id="loadTrack" hidden aria-hidden="true"><span id="loadFill"></span></div>
   <p class="examples">可以这样描述：<button type="button" class="example">猫咬着黄色玩具不松口</button><button type="button" class="example">隧道深处亮起两束车灯</button><button type="button" class="example">太阳沉进云里，海上只剩剪影</button></p>
   <div id="notice" role="status"></div>
-  <p class="note">首次搜索需下载约 87 MB 的量化文本模型并缓存于浏览器。计算在本机完成，输入的文字不会上传。</p>
+  <p class="note">首次文字搜索需下载约 87 MB 的量化文本模型并缓存于浏览器；「以这一幕找相似」直接比对帧向量，无需下载模型。</p>
  </section>
 
  <div class="filters">
@@ -57,11 +66,20 @@
   </div>
  </div>
 
+ <div id="blindBanner" class="blind-banner" hidden>
+  <span id="blindStatus">记住这 3 秒画面……</span>
+  <div class="blind-bar"><i id="blindFill"></i></div>
+ </div>
+
  <div id="layout" class="layout">
   <section aria-label="播放">
    <div id="player"></div>
    <div class="controls">
-    <div class="group"><button type="button" id="prev">上一条</button><button type="button" id="next">下一条</button></div>
+    <div class="group">
+     <button type="button" id="prev">上一条</button>
+     <button type="button" id="next">下一条</button>
+     <button type="button" id="similarWatch">以这一幕找相似</button>
+    </div>
     <a id="source" target="_blank" rel="noopener noreferrer" hidden>到 B 站播放 ↗</a>
     <span id="counter"></span>
    </div>
@@ -74,7 +92,21 @@
    <div id="feedbackTags" aria-label="已应用反馈"></div>
    <p id="hint"></p>
   </section>
-  <aside><p class="list-label" aria-hidden="true">片目</p><div id="playlist" aria-label="视频列表"></div></aside>
+  <aside>
+   <div class="aside-head">
+    <div class="view-tabs" role="tablist" aria-label="结果视图">
+     <button type="button" id="viewList" role="tab" aria-selected="true">片目</button>
+     <button type="button" id="viewMap" role="tab" aria-selected="false">向量星图</button>
+    </div>
+    <span class="aside-meta latin" id="asideMeta">512-D PCA</span>
+   </div>
+   <div id="playlist" aria-label="视频列表"></div>
+   <div id="mapWrap" class="map-wrap" hidden>
+    <canvas id="starMap" aria-label="512 维画面向量星图，点击节点可播放对应视频"></canvas>
+    <div id="mapTip" class="map-tip" hidden></div>
+    <p class="map-cap">33 条样片的 512 维画面向量经 PCA 投影至此。搜索时朱红菱形为你的记忆锚点，连线越实越相近；点击任意星点即播放。</p>
+   </div>
+  </aside>
  </div>
 </section>
 
@@ -97,7 +129,7 @@
    </div>
   </div>
   <div class="join" aria-hidden="true"></div>
-  <div class="result"><b>同一向量空间</b>按余弦相似度排序<br><small class="subtle">返回最接近的视频与时间点</small></div>
+  <div class="result"><b>同一向量空间</b>按余弦相似度排序<br><small class="subtle">返回最接近的视频与时间点，并在向量星图中实时连线</small></div>
  </figure>
 
  <div class="facts">
@@ -111,11 +143,11 @@
   <dt>问题</dt>
   <dd>人常记得视频里的某个镜头，却想不起标题、找不回出处。标题和标签描述的是主题，很少描述画面本身，按关键词检索无从下手。</dd>
   <dt>方法</dt>
-  <dd>Chinese-CLIP（ViT-B/16）经大规模图文对比学习，把图像和中文句子映射到同一个向量空间：意思相近的画面与描述，在空间里距离也相近。于是可以直接拿一句话去比对每一帧画面。</dd>
+  <dd>Chinese-CLIP（ViT-B/16）经大规模图文对比学习，把图像和中文句子映射到同一个向量空间：意思相近的画面与描述，在空间里距离也相近。于是可以直接拿一句话去比对每一帧画面，或直接拿一帧画面去搜全库相似镜头。</dd>
   <dt>实现</dt>
-  <dd>视频按时间抽帧，帧向量离线算好随页面按需加载；文本编码器权重按行量化为 8 位，在浏览器的纯 JS Web Worker 中运行，并通过 Cache API 本地缓存分片。排序以画面相似度为主，并参考各时间点的文字描述。检索全程在本地完成，无需服务器。</dd>
+  <dd>视频按时间抽帧，帧向量离线算好随页面按需加载，并通过纯前端主成分分析（PCA）投影至二维向量星图；文本编码器权重按行量化为 8 位，在浏览器的纯 JS Web Worker 中运行，并通过 Cache API 本地缓存分片。检索全程在本地完成，无需服务器。</dd>
   <dt>交互</dt>
-  <dd>结果不理想时，可对当前画面选择「找相似画面」或「排除这条」，系统据此重新排序；也可补充细节再搜。</dd>
+  <dd>结果不理想时，可对当前画面选择「找相似画面」或「排除这条」，系统据此重新排序；也可切换到「向量星图」直观探索邻近镜头，或试玩「记忆盲盒」检验回忆。</dd>
   <dt>局限</dt>
   <dd>单帧检索难以理解动作的先后顺序，一闪而过的动作可能漏检，返回的时间是近似位置。演示库只有 <span data-clip-count>33</span> 条样片，目标不在库中时也会给出最接近的结果。建议使用现代桌面浏览器。</dd>
  </dl>

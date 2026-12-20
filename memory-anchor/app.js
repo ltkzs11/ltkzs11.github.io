@@ -10,8 +10,6 @@
   const seen = new Set();
   const stamp = time => [Math.floor(time / 60), Math.floor(time % 60)].map(n => String(n).padStart(2, '0')).join(':');
 
-  // These phrases describe the same visual cue. The index still requires that
-  // the cue be tagged at a specific moment in a clip.
   const synonyms = [
     ['虫子', '虫', '虫形生物', '虫状生物', '像虫一样'],
     ['外星虫子', '外星怪虫', '外星虫', '外星昆虫'],
@@ -29,7 +27,6 @@
   const general = new Set(['人', '人物', '画面', '东西', '动作', '一只', '两个人', '一群']);
 
   const clean = s => s.normalize('NFKC').toLowerCase().replace(/[\p{P}\s]+/gu, '');
-  // Strip structural particle '的' while preserving lexical words like 目的/的确/标的.
   const stripDe = s => s.replace(/(?<![目标打])的(?![确])/g, '');
 
   let clips = [];
@@ -41,6 +38,7 @@
   let phrases = [];
 
   let mode = null;
+  let asideView = 'list'; // 'list' | 'map'
   let items = [];
   let position = 0;
   let watchKey = '';
@@ -51,10 +49,21 @@
   let loadError = '';
   let loadProgressText = '';
   let activeQuery = '';
+  let visualQueryMeta = null; // { clip, time, vector } when using frame-to-video search
   let currentVector = null;
   let feedback = [];
   let currentTime = 0;
   let currentMediaState = { key: null, isOnline: false, time: null };
+
+  // Blind-box memory challenge state
+  let blindTarget = null; // { clip, time }
+  let blindTimer = 0;
+  let blindTick = 0;
+
+  // 512-D PCA Semantic Constellation state
+  let starNodes = []; // [{ clip, x, y, vec }]
+  let pcaBasis = null; // { mean, pc1, pc2, minX, maxX, minY, maxY }
+  let hoveredNode = null;
 
   const category = $('category');
   const engine = new Worker('worker.js');
@@ -117,6 +126,8 @@
         })
         .then(buf => {
           features = new Float32Array(buf);
+          buildConstellation();
+          if (asideView === 'map') drawStarMap();
           return features;
         })
         .catch(err => {
@@ -125,6 +136,297 @@
         });
     }
     return vectorsPromise;
+  }
+
+  /* ── 512 维向量星图（纯 JS 幂迭代 PCA 投影，零外部依赖） ── */
+  function buildConstellation() {
+    if (!features || !clips.length || starNodes.length) return;
+    const N = clips.length;
+    const clipVecs = clips.map(clip => {
+      const avg = new Float32Array(DIM);
+      for (const fr of clip.frames) {
+        const base = fr.vector * DIM;
+        for (let d = 0; d < DIM; d++) avg[d] += features[base + d];
+      }
+      let norm = 0;
+      for (let d = 0; d < DIM; d++) norm += avg[d] * avg[d];
+      const inv = 1 / (Math.sqrt(norm) || 1);
+      for (let d = 0; d < DIM; d++) avg[d] *= inv;
+      return avg;
+    });
+
+    const mean = new Float32Array(DIM);
+    for (const v of clipVecs) for (let d = 0; d < DIM; d++) mean[d] += v[d] / N;
+    const centered = clipVecs.map(v => {
+      const c = new Float32Array(DIM);
+      for (let d = 0; d < DIM; d++) c[d] = v[d] - mean[d];
+      return c;
+    });
+
+    function powerPC(ortho = null) {
+      const w = new Float32Array(DIM);
+      for (let d = 0; d < DIM; d++) w[d] = Math.sin(d * 1.618 + (ortho ? 7.3 : 1.1));
+      for (let iter = 0; iter < 24; iter++) {
+        const next = new Float32Array(DIM);
+        for (let i = 0; i < N; i++) {
+          const row = centered[i];
+          let proj = 0;
+          for (let d = 0; d < DIM; d++) proj += row[d] * w[d];
+          for (let d = 0; d < DIM; d++) next[d] += proj * row[d];
+        }
+        if (ortho) {
+          let dotO = 0;
+          for (let d = 0; d < DIM; d++) dotO += next[d] * ortho[d];
+          for (let d = 0; d < DIM; d++) next[d] -= dotO * ortho[d];
+        }
+        let norm = 0;
+        for (let d = 0; d < DIM; d++) norm += next[d] * next[d];
+        const inv = 1 / (Math.sqrt(norm) || 1);
+        for (let d = 0; d < DIM; d++) w[d] = next[d] * inv;
+      }
+      return w;
+    }
+
+    const pc1 = powerPC();
+    const pc2 = powerPC(pc1);
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const rawPts = centered.map((row, idx) => {
+      let x = 0, y = 0;
+      for (let d = 0; d < DIM; d++) { x += row[d] * pc1[d]; y += row[d] * pc2[d]; }
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+      return { clip: clips[idx], vec: clipVecs[idx], rx: x, ry: y };
+    });
+
+    const spanX = Math.max(1e-5, maxX - minX);
+    const spanY = Math.max(1e-5, maxY - minY);
+    starNodes = rawPts.map(p => ({
+      clip: p.clip,
+      vec: p.vec,
+      x: 0.11 + 0.78 * ((p.rx - minX) / spanX),
+      y: 0.11 + 0.78 * ((p.ry - minY) / spanY)
+    }));
+
+    // Gentle node separation so stars stay legible without distorting semantic neighborhoods
+    for (let step = 0; step < 10; step++) {
+      for (let i = 0; i < N; i++) {
+        for (let j = i + 1; j < N; j++) {
+          const dx = starNodes[j].x - starNodes[i].x;
+          const dy = starNodes[j].y - starNodes[i].y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          if (dist < 0.068) {
+            const push = (0.068 - dist) * 0.28;
+            const ux = dx / dist, uy = dy / dist;
+            starNodes[i].x = Math.max(0.08, Math.min(0.92, starNodes[i].x - ux * push));
+            starNodes[i].y = Math.max(0.08, Math.min(0.92, starNodes[i].y - uy * push));
+            starNodes[j].x = Math.max(0.08, Math.min(0.92, starNodes[j].x + ux * push));
+            starNodes[j].y = Math.max(0.08, Math.min(0.92, starNodes[j].y + uy * push));
+          }
+        }
+      }
+    }
+    pcaBasis = { mean, pc1, pc2, minX, spanX, minY, spanY };
+  }
+
+  function getQueryStarPos() {
+    if (!pcaBasis || !items.length || !items[0].best) return null;
+    // Anchor sits in the semantic gravity center of top-3 matches blended with linear PCA projection
+    let cx = 0, cy = 0, wSum = 0;
+    const topK = Math.min(4, items.length);
+    for (let i = 0; i < topK; i++) {
+      const node = starNodes.find(n => n.clip.key === items[i].clip.key);
+      if (!node) continue;
+      const w = Math.pow(0.55, i);
+      cx += node.x * w; cy += node.y * w; wSum += w;
+    }
+    if (!wSum) return null;
+    cx /= wSum; cy /= wSum;
+    if (currentVector) {
+      let rx = 0, ry = 0;
+      for (let d = 0; d < DIM; d++) {
+        const c = currentVector[d] - pcaBasis.mean[d];
+        rx += c * pcaBasis.pc1[d]; ry += c * pcaBasis.pc2[d];
+      }
+      const px = Math.max(0.08, Math.min(0.92, 0.11 + 0.78 * ((rx - pcaBasis.minX) / pcaBasis.spanX)));
+      const py = Math.max(0.08, Math.min(0.92, 0.11 + 0.78 * ((ry - pcaBasis.minY) / pcaBasis.spanY)));
+      return { x: cx * 0.72 + px * 0.28, y: cy * 0.72 + py * 0.28 };
+    }
+    return { x: cx, y: cy };
+  }
+
+  function drawStarMap() {
+    const canvas = $('starMap');
+    if (!canvas || $('mapWrap').hidden) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = Math.round(rect.width * dpr);
+    const H = Math.round(rect.height * dpr);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const w = rect.width, h = rect.height;
+
+    ctx.fillStyle = '#f8f6f1';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle cartography reticles
+    ctx.strokeStyle = 'rgba(22,22,22,0.06)';
+    ctx.lineWidth = 1;
+    for (const r of [0.22, 0.38]) {
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.5, Math.min(w, h) * r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5, 14); ctx.lineTo(w * 0.5, h - 14);
+    ctx.moveTo(14, h * 0.5); ctx.lineTo(w - 14, h * 0.5);
+    ctx.stroke();
+
+    if (!starNodes.length) {
+      ctx.fillStyle = 'rgba(22,22,22,0.42)';
+      ctx.font = '13px serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('正在构建 512 维向量星图…', w * 0.5, h * 0.5);
+      ctx.restore();
+      return;
+    }
+
+    const visibleKeys = new Set(items.map(r => r.clip.key));
+    const rankByKey = new Map(items.map((r, idx) => [r.clip.key, idx]));
+    const activeKey = items[position]?.clip?.key;
+    const anchorPos = mode === 'recall' ? getQueryStarPos() : null;
+
+    // Semantic gravity lines from Memory Anchor to top-6 matched clips
+    if (anchorPos) {
+      const ax = anchorPos.x * w, ay = anchorPos.y * h;
+      const topN = Math.min(6, items.length);
+      for (let i = topN - 1; i >= 0; i--) {
+        const node = starNodes.find(n => n.clip.key === items[i].clip.key);
+        if (!node) continue;
+        const nx = node.x * w, ny = node.y * h;
+        const strength = 1 - i / topN;
+        ctx.beginPath();
+        const mx = (ax + nx) * 0.5 + (ny - ay) * 0.08;
+        const my = (ay + ny) * 0.5 - (nx - ax) * 0.08;
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo(mx, my, nx, ny);
+        ctx.strokeStyle = i === 0
+          ? 'rgba(158,42,32,0.72)'
+          : 'rgba(158,42,32,' + (0.14 + strength * 0.34).toFixed(2) + ')';
+        ctx.lineWidth = i === 0 ? 1.8 : 1.05;
+        ctx.stroke();
+      }
+    }
+
+    // Draw all 33 clip stars
+    for (const node of starNodes) {
+      const inPool = visibleKeys.has(node.clip.key);
+      const rankIdx = rankByKey.get(node.clip.key);
+      const isCurrent = node.clip.key === activeKey;
+      const isHover = hoveredNode && hoveredNode.clip.key === node.clip.key;
+      const x = node.x * w, y = node.y * h;
+
+      let rad = inPool ? 4.2 : 2.6;
+      if (mode === 'recall' && rankIdx !== undefined && rankIdx < 5) rad = 6.2 - rankIdx * 0.45;
+      if (isCurrent || isHover) rad += 1.8;
+
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      if (!inPool) {
+        ctx.fillStyle = 'rgba(22,22,22,0.12)';
+      } else if (isCurrent || (mode === 'recall' && rankIdx === 0)) {
+        ctx.fillStyle = '#9e2a20';
+      } else if (mode === 'recall' && rankIdx !== undefined && rankIdx < 5) {
+        ctx.fillStyle = 'rgba(158,42,32,0.58)';
+      } else {
+        ctx.fillStyle = isHover ? '#161616' : 'rgba(22,22,22,0.48)';
+      }
+      ctx.fill();
+
+      if (isCurrent || isHover) {
+        ctx.beginPath();
+        ctx.arc(x, y, rad + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = isCurrent ? 'rgba(158,42,32,0.55)' : 'rgba(22,22,22,0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Label top-3 matches or current clip cleanly
+      if (inPool && (isCurrent || (mode === 'recall' && rankIdx !== undefined && rankIdx < 3))) {
+        ctx.font = '11px "Song","Noto Serif SC",serif';
+        ctx.fillStyle = isCurrent ? '#9e2a20' : 'rgba(22,22,22,0.72)';
+        ctx.textAlign = x > w * 0.65 ? 'right' : 'left';
+        const tx = x + (x > w * 0.65 ? -10 : 10);
+        const shortTitle = node.clip.title.length > 9 ? node.clip.title.slice(0, 9) + '…' : node.clip.title;
+        ctx.fillText((mode === 'recall' && rankIdx !== undefined ? '#' + (rankIdx + 1) + ' ' : '') + shortTitle, tx, y + 4);
+      }
+    }
+
+    // Draw Vermilion Diamond Memory Anchor for active query
+    if (anchorPos) {
+      const ax = anchorPos.x * w, ay = anchorPos.y * h;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#9e2a20';
+      ctx.fillRect(-5, -5, 10, 10);
+      ctx.strokeStyle = '#f8f6f1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-5, -5, 10, 10);
+      ctx.restore();
+
+      ctx.font = '11px "Song","Noto Serif SC",serif';
+      ctx.fillStyle = '#9e2a20';
+      ctx.textAlign = 'center';
+      ctx.fillText(visualQueryMeta ? '画面锚点' : '记忆锚点', ax, ay - 12);
+    }
+
+    ctx.restore();
+  }
+
+  function showMapTooltip(node, clientX, clientY) {
+    const tip = $('mapTip');
+    if (!node) { tip.hidden = true; return; }
+    const wrapRect = $('mapWrap').getBoundingClientRect();
+    tip.replaceChildren();
+    const img = document.createElement('img');
+    img.alt = '';
+    if (node.clip.cover) {
+      img.referrerPolicy = 'no-referrer';
+      img.src = node.clip.cover;
+    } else if (node.clip.frames?.length) {
+      img.src = node.clip.frames[Math.floor(node.clip.frames.length * 0.35)].path;
+    }
+    const title = document.createElement('strong');
+    title.textContent = node.clip.title;
+    const rankIdx = items.findIndex(r => r.clip.key === node.clip.key);
+    const meta = document.createElement('small');
+    meta.textContent = node.clip.field + (rankIdx >= 0 && mode === 'recall' ? ' · 匹配第 ' + (rankIdx + 1) + ' 名' : ' · ' + stamp(node.clip.duration));
+    tip.append(img, title, meta);
+    tip.hidden = false;
+
+    const x = Math.max(8, Math.min(wrapRect.width - 218, clientX - wrapRect.left + 14));
+    const y = Math.max(8, Math.min(wrapRect.height - 150, clientY - wrapRect.top - 16));
+    tip.style.left = x + 'px';
+    tip.style.top = y + 'px';
+  }
+
+  function setAsideView(next) {
+    asideView = next;
+    $('viewList').setAttribute('aria-selected', String(next === 'list'));
+    $('viewMap').setAttribute('aria-selected', String(next === 'map'));
+    $('playlist').hidden = next !== 'list';
+    $('mapWrap').hidden = next !== 'map';
+    if (next === 'map') {
+      loadVectors().then(() => drawStarMap()).catch(() => {});
+      drawStarMap();
+    } else {
+      $('mapTip').hidden = true;
+    }
   }
 
   const networkPool = () => clips.filter(clip => $('network').checked || !clip.source);
@@ -143,7 +445,7 @@
     }
   }
 
-  function openMedia(clip, time, { autoplay = false } = {}) {
+  function openMedia(clip, time, { autoplay = false, muted = false, hideControls = false } = {}) {
     const isOnline = Boolean(clip.source);
     const startSec = Math.floor(time);
 
@@ -176,7 +478,9 @@
     $('hint').textContent = '';
 
     const existing = $('player').querySelector('video');
-    if (existing && !currentMediaState.isOnline && currentMediaState.key === clip.key) {
+    if (existing && !currentMediaState.isOnline && currentMediaState.key === clip.key && !hideControls) {
+      existing.controls = true;
+      existing.muted = muted;
       const seek = () => {
         existing.currentTime = time;
         if (autoplay) existing.play().catch(() => {});
@@ -188,7 +492,8 @@
     }
 
     const media = document.createElement('video');
-    media.controls = true;
+    media.controls = !hideControls;
+    media.muted = muted;
     media.playsInline = true;
     media.src = clip.mediaPath;
     media.addEventListener('loadedmetadata', () => {
@@ -239,6 +544,7 @@
     $('counter').textContent = (index + 1) + ' / ' + items.length;
     $('prev').disabled = index === 0;
     $('next').disabled = index === items.length - 1;
+    $('similarWatch').hidden = mode !== 'watch';
     $('seekPoints').replaceChildren();
     $('feedback').hidden = !best;
     $('undo').disabled = !feedback.length;
@@ -262,9 +568,10 @@
 
     [...$('playlist').children].forEach((button, i) => button.setAttribute('aria-current', String(i === index)));
     const selected = $('playlist').children[index];
-    if (scroll && selected) {
+    if (scroll && selected && asideView === 'list') {
       selected.scrollIntoView({ block: 'nearest' });
     }
+    if (asideView === 'map') drawStarMap();
   }
 
   function thumbnail(clip, best) {
@@ -303,6 +610,7 @@
       $('player').replaceChildren();
       $('feedbackTags').replaceChildren();
       currentMediaState = { key: null, isOnline: false, time: null };
+      if (asideView === 'map') drawStarMap();
       return;
     }
     const topScore = items[0]?.best?.score;
@@ -349,8 +657,6 @@
     const stripped = stripDe(text);
     const cues = new Map();
 
-    // Greedy longest-match scan supporting both multi-char phrases and
-    // concrete single-char nouns in the curated vocabulary (e.g. 猫/海/鲸/虫).
     for (let i = 0; i < text.length;) {
       let matched = null;
       for (const [form, term] of phrases) {
@@ -394,13 +700,12 @@
     const exact = (text.length >= 2 && anchor.normalizedCaption.includes(text))
       || (stripped.length >= 2 && anchor.strippedCaption.includes(stripped));
     const strength = Math.min(1, Math.log1p(matched) / Math.log(4));
-    // Dampen an isolated single-character coincidence inside a long unrelated query (e.g. "锅" in "南极吃火锅").
     const singleCharDamp = (!exact && maxLen === 1 && text.length >= 6) ? 0.25 : 1;
     return Math.max(exact ? 0.19 : 0, 0.20 * coverage * strength * singleCharDamp);
   }
 
-  function rank(query, vector) {
-    const cues = queryCues(query);
+  function rank(query, vector, visualOnly = false) {
+    const cues = visualOnly ? { text: '', stripped: '', cues: new Map() } : queryCues(query);
     const skipped = new Set(feedback.filter(f => f.type === 'skip').map(f => f.key));
     const likes = feedback.filter(f => f.type === 'like').map(f => f.vector);
     const rows = available()
@@ -411,6 +716,10 @@
           const boost = likes.length ? 0.12 * likes.reduce((s, v) => s + dot(v, frame.vector), 0) / likes.length : 0;
           return { t: frame.t, score: visualSim + boost, rawVisual: visualSim, rawText: 0, lex: 0 };
         });
+        if (visualOnly) {
+          const best = frames.reduce((a, b) => a.score >= b.score ? a : b);
+          return { clip, best };
+        }
         const points = clip.anchors.map(anchor => {
           const visual = frames.reduce((a, b) => Math.abs(a.t - anchor.t) <= Math.abs(b.t - anchor.t) ? a : b);
           const description = dot(vector, anchor.vector);
@@ -441,6 +750,24 @@
     return top.rawVisual < 0.39 && top.rawText < 0.68;
   }
 
+  function checkBlindBoxResult(rows) {
+    if (!blindTarget) return null;
+    const idx = rows.findIndex(r => r.clip.key === blindTarget.clip.key);
+    if (idx === -1) return null;
+    const delta = Math.abs(rows[idx].best.t - blindTarget.time);
+    if (idx === 0) {
+      const msg = '盲盒命中第 1 名！你精准找回了《' + blindTarget.clip.title + '》（时间仅差 ' + Math.round(delta) + ' 秒）。';
+      blindTarget = null;
+      $('revealBlind').hidden = true;
+      return { msg, warn: false };
+    }
+    if (idx < 3) {
+      const msg = '盲盒进入前 3（第 ' + (idx + 1) + ' 名：《' + blindTarget.clip.title + '》）！可继续补充细节冲击第 1 名。';
+      return { msg, warn: false };
+    }
+    return { msg: '盲盒目标当前排在第 ' + (idx + 1) + ' 名，再补充一点画面细节或试试「向量星图」！', warn: false };
+  }
+
   function triggerModelLoad() {
     if (ready || loading) return;
     loading = true;
@@ -452,6 +779,7 @@
 
   async function search() {
     const text = $('q').value.trim();
+    visualQueryMeta = null;
     feedback = [];
     ticket++;
     const currentTicket = ticket;
@@ -487,6 +815,87 @@
       triggerModelLoad();
       setNotice(loadProgressText || '正在加载本地模型，加载后会自动搜索…');
     }
+  }
+
+  /* ── 免下载模型：在放映页直接「以这一幕找相似」 ── */
+  async function searchByCurrentFrame() {
+    if (!items[position]) return;
+    const clip = items[position].clip;
+    const time = $('player').querySelector('video')?.currentTime ?? currentTime;
+    const frame = clip.frames.reduce((a, b) => Math.abs(a.t - time) <= Math.abs(b.t - time) ? a : b);
+    try {
+      await loadVectors();
+    } catch (err) {
+      setNotice(err.message || '帧向量加载失败', true);
+      return;
+    }
+    const vec = features.subarray(frame.vector * DIM, (frame.vector + 1) * DIM);
+    feedback = [];
+    activeQuery = '';
+    $('q').value = '';
+    currentVector = vec;
+    visualQueryMeta = { clip, time: frame.t, vector: vec };
+    applyMode('recall', { updateHash: true, skipClear: true });
+    const rows = rank('', vec, true);
+    setNotice('已按《' + clip.title + '》 ' + stamp(frame.t) + ' 的画面特征即时检索全库（无需下载文本模型），切到「向量星图」可看语义邻近分布。');
+    // Put the most similar OTHER video in focus if available, or #1
+    const startIdx = rows.length > 1 && rows[0].clip.key === clip.key ? 1 : 0;
+    list(rows, startIdx);
+  }
+
+  /* ── 记忆盲盒：随机闪看 3.5 秒本地镜头，挑战凭一句话找回它 ── */
+  function stopBlindTimer() {
+    clearTimeout(blindTimer);
+    clearInterval(blindTick);
+    $('blindBanner').hidden = true;
+  }
+
+  function startBlindBox() {
+    stopBlindTimer();
+    const localClips = clips.filter(c => !c.source && c.anchors.length);
+    if (!localClips.length) return;
+    const pick = localClips[Math.floor(Math.random() * localClips.length)];
+    const anchor = pick.anchors[Math.floor(Math.random() * pick.anchors.length)];
+    blindTarget = { clip: pick, time: anchor.t };
+
+    // Ensure recall mode without revealing playlist/title during 3.5s flash
+    applyMode('recall', { updateHash: true, skipClear: true });
+    $('q').value = '';
+    activeQuery = '';
+    visualQueryMeta = null;
+    currentVector = null;
+    feedback = [];
+    $('playlist').replaceChildren();
+    $('layout').hidden = false;
+    $('caption').textContent = '记忆盲盒 · 记住眼前这 3 秒画面';
+    $('summary').textContent = '倒计时结束后画面将隐藏，试着用自己的话找回它。';
+    $('counter').textContent = '盲盒挑战';
+    $('seekPoints').replaceChildren();
+    $('feedback').hidden = true;
+    $('feedbackTags').replaceChildren();
+    $('similarWatch').hidden = true;
+    $('revealBlind').hidden = true;
+    $('blindBanner').hidden = false;
+    $('blindFill').style.width = '100%';
+    setNotice('仔细看下方画面……');
+
+    openMedia(pick, anchor.t, { autoplay: true, muted: true, hideControls: true });
+
+    const totalMs = 3500;
+    const startTs = performance.now();
+    blindTick = setInterval(() => {
+      const left = Math.max(0, 1 - (performance.now() - startTs) / totalMs);
+      $('blindFill').style.width = Math.round(left * 100) + '%';
+      $('blindStatus').textContent = '记住这 3 秒画面…… ' + (left * 3.5).toFixed(1) + 's';
+    }, 60);
+
+    blindTimer = setTimeout(() => {
+      stopBlindTimer();
+      list([]);
+      $('revealBlind').hidden = false;
+      setNotice('盲盒已封存！凭刚才的印象写一句话按回车，看看能否把那一幕找回前 3 名。');
+      $('q').focus({ preventScroll: true });
+    }, totalMs);
   }
 
   function handleLoadFailure(message) {
@@ -540,26 +949,34 @@
 
     if (data.id !== ticket || mode !== 'recall') return;
     currentVector = data.vector;
-    const rows = rank(activeQuery, currentVector);
-    if (isLowConfidence(rows)) {
+    const rows = rank(activeQuery, currentVector, false);
+    const blindRes = checkBlindBoxResult(rows);
+    if (blindRes) {
+      setNotice(blindRes.msg, blindRes.warn);
+    } else if (isLowConfidence(rows)) {
       setNotice('当前描述与演示库画面匹配度偏低，目标可能不在库中；以下仍按最接近程度排列。', true);
     } else {
-      setNotice('按画面和描述的相似程度排列。可点击时间点跳播，或通过下方按钮进一步筛选。');
+      setNotice('按画面和描述的相似程度排列。可点击时间点跳播，或切到右侧「向量星图」查看语义连线。');
     }
     list(rows);
   };
 
   function rerank({ preserveCurrentKey = null } = {}) {
     if (!currentVector) return;
-    const rows = rank(activeQuery, currentVector);
+    const isVis = Boolean(visualQueryMeta);
+    const rows = rank(activeQuery, currentVector, isVis);
     const keepMedia = Boolean(preserveCurrentKey && rows.length && rows[0].clip.key === preserveCurrentKey);
     const opts = keepMedia ? { preserveMedia: true, point: currentTime, scroll: false } : {};
     list(rows, 0, opts);
 
     if (!feedback.length) {
-      setNotice(isLowConfidence(rows)
-        ? '已恢复初始结果（当前描述匹配度偏低，目标可能不在库中）。'
-        : '已恢复初始搜索结果。', isLowConfidence(rows));
+      if (isVis) {
+        setNotice('已恢复《' + visualQueryMeta.clip.title + '》的画面相似排序。');
+      } else {
+        setNotice(isLowConfidence(rows)
+          ? '已恢复初始结果（当前描述匹配度偏低，目标可能不在库中）。'
+          : '已恢复初始搜索结果。', isLowConfidence(rows));
+      }
     } else if (keepMedia) {
       setNotice('已按当前画面重排（共 ' + feedback.length + ' 条反馈），右侧列表已优先列出最相似的镜头。');
     } else {
@@ -567,9 +984,10 @@
     }
   }
 
-  function applyMode(nextMode, { updateHash = false } = {}) {
+  function applyMode(nextMode, { updateHash = false, skipClear = false } = {}) {
     const modeChanged = nextMode !== mode;
     mode = nextMode;
+    if (mode === 'watch') stopBlindTimer();
 
     if (updateHash) {
       const targetHash = mode === 'recall' ? '#search' : '#watch';
@@ -600,13 +1018,14 @@
 
     updateCount();
     loadVectors().catch(() => {});
+    if (skipClear) return;
 
-    if (modeChanged && activeQuery && currentVector && $('q').value.trim() === activeQuery) {
+    if (modeChanged && currentVector && (visualQueryMeta || (activeQuery && $('q').value.trim() === activeQuery))) {
       rerank();
       return;
     }
 
-    if (!activeQuery) {
+    if (!activeQuery && !visualQueryMeta) {
       list([]);
       if (loading && loadProgressText) setNotice(loadProgressText);
       else if (loadError) setNotice(loadError, true);
@@ -621,8 +1040,6 @@
     } else if (location.hash === '#watch' || location.hash === '') {
       if (mode !== 'watch') applyMode('watch');
     }
-    // Ignore page-scroll anchors such as #how and #demo so search results
-    // and active video playback are never reset.
   }
 
   function bindEvents() {
@@ -630,6 +1047,54 @@
     $('watch').onclick = () => applyMode('watch', { updateHash: true });
     $('prev').onclick = () => choose(position - 1);
     $('next').onclick = () => choose(position + 1);
+    $('similarWatch').onclick = searchByCurrentFrame;
+    $('blindBox').onclick = $('blindBoxRecall').onclick = startBlindBox;
+    $('revealBlind').onclick = () => {
+      if (!blindTarget) return;
+      const t = blindTarget;
+      blindTarget = null;
+      $('revealBlind').hidden = true;
+      setNotice('盲盒答案：《' + t.clip.title + '》 ' + stamp(t.time) + '（' + t.clip.field + '）。');
+      list([{ clip: t.clip, best: { t: t.time, score: 1 } }], 0, { autoplay: true });
+    };
+
+    $('viewList').onclick = () => setAsideView('list');
+    $('viewMap').onclick = () => setAsideView('map');
+
+    const canvas = $('starMap');
+    canvas.addEventListener('pointermove', e => {
+      if (!starNodes.length) return;
+      const r = canvas.getBoundingClientRect();
+      const mx = (e.clientX - r.left) / r.width;
+      const my = (e.clientY - r.top) / r.height;
+      let nearest = null, bestD = 0.055;
+      for (const node of starNodes) {
+        const d = Math.hypot(node.x - mx, node.y - my);
+        if (d < bestD) { bestD = d; nearest = node; }
+      }
+      if (nearest !== hoveredNode) {
+        hoveredNode = nearest;
+        canvas.style.cursor = nearest ? 'pointer' : 'crosshair';
+        drawStarMap();
+      }
+      showMapTooltip(nearest, e.clientX, e.clientY);
+    });
+    canvas.addEventListener('pointerleave', () => {
+      hoveredNode = null;
+      showMapTooltip(null);
+      drawStarMap();
+    });
+    canvas.addEventListener('click', () => {
+      if (!hoveredNode) return;
+      const idx = items.findIndex(r => r.clip.key === hoveredNode.clip.key);
+      if (idx >= 0) choose(idx, undefined, { autoplay: true, scroll: false });
+      else {
+        // If clicked a clip currently outside filter, switch to watch & open it
+        watchKey = hoveredNode.clip.key;
+        applyMode('watch', { updateHash: true });
+      }
+    });
+    window.addEventListener('resize', () => { if (asideView === 'map') drawStarMap(); });
 
     document.querySelectorAll('.examples .example').forEach(btn => {
       btn.onclick = () => {
@@ -680,6 +1145,7 @@
       if (!$('q').value.trim()) {
         ticket++;
         activeQuery = '';
+        visualQueryMeta = null;
         currentVector = null;
         feedback = [];
         list([]);
@@ -689,7 +1155,7 @@
 
     $('network').onchange = $('seen').onchange = () => {
       if (mode === 'recall') {
-        if (currentVector && activeQuery && $('q').value.trim() === activeQuery) {
+        if (currentVector && (visualQueryMeta || (activeQuery && $('q').value.trim() === activeQuery))) {
           rerank();
         } else if ($('q').value.trim()) {
           search();
@@ -746,8 +1212,7 @@
       bindEvents();
       applyMode(location.hash === '#search' ? 'recall' : 'watch');
 
-      // Warm up vectors in the background after initial paint.
-      setTimeout(() => { loadVectors().catch(() => {}); }, 300);
+      setTimeout(() => { loadVectors().catch(() => {}); }, 250);
     } catch (error) {
       $('count').textContent = '样片目录加载失败，请通过 HTTP 服务打开或刷新页面。';
       console.error(error);
