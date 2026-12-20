@@ -45,9 +45,13 @@ svg{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-l
 .wm{position:fixed;left:var(--pad);top:28px;z-index:40;font:400 13px/1 var(--song);letter-spacing:.5em;
   color:var(--hud-faint);text-shadow:var(--hud-shadow);user-select:none;pointer-events:none;transition:color .8s}
 body.lamp-off .wm{color:rgba(235,230,222,.28)}
-.to-works{position:fixed;right:var(--pad);top:22px;z-index:40;font:400 13px/1 var(--song);letter-spacing:.4em;
+.top-act{position:fixed;right:var(--pad);top:22px;z-index:40;display:flex;align-items:center;gap:20px}
+.sound-btn,.to-works{font:400 13px/1 var(--song);letter-spacing:.4em;
   color:var(--hud-dim);text-shadow:var(--hud-shadow);padding:6px 0;transition:color .4s,opacity .8s}
-.to-works:hover{color:var(--hud-ink)}
+.sound-btn{letter-spacing:.2em;color:var(--hud-faint)}
+.sound-btn[aria-pressed="true"]{color:var(--hud-accent)}
+.sound-btn:hover,.to-works:hover{color:var(--hud-ink)}
+body.intro .sound-btn,body.s7 .sound-btn{opacity:0;pointer-events:none}
 body.s7 .to-works{opacity:0;pointer-events:none}
 
 /* ── 右侧章节轨 ───────────────────────── */

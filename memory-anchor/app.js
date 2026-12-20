@@ -59,6 +59,18 @@
   const category = $('category');
   const engine = new Worker('worker.js');
 
+  function setLoadProgress(ratio) {
+    const track = $('loadTrack');
+    const fill = $('loadFill');
+    if (ratio === null) {
+      track.hidden = true;
+      fill.style.width = '0%';
+      return;
+    }
+    track.hidden = false;
+    fill.style.width = Math.max(4, Math.min(100, Math.round(ratio * 100))) + '%';
+  }
+
   function setNotice(text, warn = false) {
     const el = $('notice');
     el.textContent = text;
@@ -293,6 +305,10 @@
       currentMediaState = { key: null, isOnline: false, time: null };
       return;
     }
+    const topScore = items[0]?.best?.score;
+    const minScore = items[items.length - 1]?.best?.score;
+    const span = (topScore !== undefined && minScore !== undefined) ? Math.max(0.08, topScore - minScore) : 1;
+
     items.forEach(({ clip, best }, i) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -304,6 +320,16 @@
       title.textContent = clip.title;
       info.textContent = (best ? '定位 ' + stamp(best.t) : stamp(clip.duration)) + ' · ' + (clip.source ? 'B 站' : '本地');
       text.append(title, info);
+      if (best) {
+        const rel = Math.max(0.06, Math.min(1, (best.score - minScore) / span));
+        const track = document.createElement('span');
+        track.className = 'rel-track';
+        track.setAttribute('aria-hidden', 'true');
+        const fill = document.createElement('i');
+        fill.style.width = Math.round(rel * 100) + '%';
+        track.append(fill);
+        text.append(track);
+      }
       button.append(poster, text);
       button.onclick = () => choose(i, undefined, { scroll: false });
       $('playlist').append(button);
@@ -420,6 +446,7 @@
     loading = true;
     loadError = '';
     loadProgressText = '正在连接并加载本地模型…';
+    setLoadProgress(0.05);
     engine.postMessage({ modelURL: new URL(MODEL_URL, location.href).href });
   }
 
@@ -465,6 +492,7 @@
   function handleLoadFailure(message) {
     loading = false;
     loadProgressText = '';
+    setLoadProgress(null);
     loadError = message || '模型加载失败。请检查网络后重新搜索。';
     if (mode === 'recall') setNotice(loadError, true);
   }
@@ -485,6 +513,7 @@
 
     if (data.progress) {
       const [done, total, cachedCount] = data.progress;
+      setLoadProgress(done / total);
       loadProgressText = cachedCount === done
         ? '正在从本地缓存读取模型（' + done + '/' + total + '）…'
         : '正在下载搜索模型（' + done + '/' + total + '）…';
@@ -499,6 +528,7 @@
       loading = false;
       loadError = '';
       loadProgressText = '';
+      setLoadProgress(null);
       if (mode === 'recall' && activeQuery) {
         setNotice('正在比较画面和描述…');
         engine.postMessage({ id: ticket, text: activeQuery });
@@ -581,7 +611,7 @@
       if (loading && loadProgressText) setNotice(loadProgressText);
       else if (loadError) setNotice(loadError, true);
       else setNotice('输入后按回车，或直接点击下方示例描述。');
-      $('q').focus();
+      $('q').focus({ preventScroll: true });
     }
   }
 

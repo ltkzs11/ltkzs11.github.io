@@ -79,6 +79,8 @@ input[type=search]:focus{border-bottom-color:var(--ink);outline:none}
 input[type=search]:focus-visible{outline:none;border-bottom-color:var(--ink)}
 input::placeholder{color:var(--faint)}
 form button{margin-left:16px;padding:12px 28px;align-self:flex-end}
+.load-track{height:2px;background:var(--line);margin:-6px 0 12px;overflow:hidden}
+.load-track span{display:block;height:100%;width:0;background:var(--seal);transition:width .25s var(--out)}
 .examples{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 0;font-size:14px;color:var(--faint);letter-spacing:.06em}
 .examples .example{border:0;padding:0;color:var(--dim);letter-spacing:.06em;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;transition:color .3s,text-decoration-color .3s}
 .examples .example:hover{color:var(--ink);text-decoration-color:var(--ink)}
@@ -125,9 +127,12 @@ aside{min-width:0}
 .entry:hover{background:rgba(22,22,22,.03);border-color:transparent;border-bottom-color:var(--line)}
 .entry[aria-current=true]:hover{border-left-color:var(--seal)}
 .entry[aria-current=true]{border-left-color:var(--seal);background:rgba(22,22,22,.035)}
-.entry span{min-width:0}
+.entry span{min-width:0;flex:1}
 .entry strong{display:block;font-weight:400;font-size:14px;line-height:1.6;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .entry small{display:block;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;letter-spacing:.06em;margin-top:2px}
+.rel-track{display:block;height:2px;margin-top:6px;background:var(--line);overflow:hidden}
+.rel-track i{display:block;height:100%;background:var(--seal);opacity:.65}
+.entry[aria-current=true] .rel-track i{opacity:1}
 .poster{position:relative;width:92px;flex:none;aspect-ratio:16/10;object-fit:cover;overflow:hidden;filter:saturate(.8);opacity:.88;transition:opacity .4s,filter .4s}
 .entry:hover .poster,.entry[aria-current=true] .poster{filter:none;opacity:1}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#e6e2d9}
