@@ -1122,16 +1122,22 @@
     $('viewMap').onclick = () => setAsideView('map');
 
     const canvas = $('starMap');
-    canvas.addEventListener('pointermove', e => {
-      if (!starNodes.length) return;
+    function findNearestStar(clientX, clientY, radius = 0.065) {
+      if (!starNodes.length) return null;
       const r = canvas.getBoundingClientRect();
-      const mx = (e.clientX - r.left) / r.width;
-      const my = (e.clientY - r.top) / r.height;
-      let nearest = null, bestD = 0.055;
+      if (!r.width || !r.height) return null;
+      const mx = (clientX - r.left) / r.width;
+      const my = (clientY - r.top) / r.height;
+      let nearest = null, bestD = radius;
       for (const node of starNodes) {
         const d = Math.hypot(node.x - mx, node.y - my);
         if (d < bestD) { bestD = d; nearest = node; }
       }
+      return nearest;
+    }
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const nearest = findNearestStar(e.clientX, e.clientY, 0.055);
       if (nearest !== hoveredNode) {
         hoveredNode = nearest;
         canvas.style.cursor = nearest ? 'pointer' : 'crosshair';
@@ -1144,13 +1150,15 @@
       showMapTooltip(null);
       drawStarMap();
     });
-    canvas.addEventListener('click', () => {
-      if (!hoveredNode) return;
-      const idx = items.findIndex(r => r.clip.key === hoveredNode.clip.key);
+    canvas.addEventListener('click', e => {
+      const target = findNearestStar(e.clientX, e.clientY, 0.085) || hoveredNode;
+      if (!target) return;
+      hoveredNode = target;
+      drawStarMap();
+      const idx = items.findIndex(r => r.clip.key === target.clip.key);
       if (idx >= 0) choose(idx, undefined, { autoplay: true, scroll: false });
       else {
-        // If clicked a clip currently outside filter, switch to watch & open it
-        watchKey = hoveredNode.clip.key;
+        watchKey = target.clip.key;
         applyMode('watch', { updateHash: true });
       }
     });

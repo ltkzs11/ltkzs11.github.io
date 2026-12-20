@@ -86,10 +86,11 @@ float flake(vec2 uv,float sc,float sp,float sz,float dr,float seed){
   return smoothstep(sz,sz*.15,length(d))*step(.44,h);
 }
 vec3 sSnow(vec2 uv){
+  float asp=R.x/R.y;
   float z=1.06+.028*(.5+.5*sin(T*.04));
-  // 伪景深视差：前景（画面下半区）视差位移大于远景天空，拉出立体空间纵深
+  // 伪景深视差 + 竖屏智能主体居中
   float depth=smoothstep(.88,.14,uv.y);
-  vec2 pan=vec2(.011*sin(T*.032),0.)+M*mix(.004,.016,depth);
+  vec2 pan=vec2(.011*sin(T*.032)+(asp<.85?-.06:0.),0.)+M*mix(.004,.016,depth);
   vec3 c=coverSharp(tv,AS,uv,z,pan,.62);
   float lum=luma(c);
   c=mix(vec3(lum),c,.76)*vec3(.93,.98,1.06);
@@ -109,8 +110,10 @@ void main(){ gl_FragColor=vec4(sSnow(gl_FragCoord.xy/R),1.); }
 `,
 `/* 1 疾风（对马岛之魂）：忠实守住印象派油画笔触，用单调相位 S 顺滑响应风势（绝不翻转抽搐） */
 vec3 img(vec2 u){
+  float asp=R.x/R.y;
   float depth=smoothstep(.82,.18,u.y);
-  return coverSharp(tv,AS,u,1.05,M*mix(.004,.013,depth),.42);
+  vec2 focus=vec2(asp<.85?-.16:0.,0.);
+  return coverSharp(tv,AS,u,1.05,focus+M*mix(.004,.013,depth),.42);
 }
 float wang(vec2 u){ return .12+(fbm3(u*1.5+vec2(-S*.045,T*.018))-.5)*.72; }
 vec3 strokes(vec2 uv,vec3 base,float sz,float seed,float detail){
@@ -174,11 +177,11 @@ void main(){ gl_FragColor=vec4(sWind(gl_FragCoord.xy/R),1.); }
 `,
 `/* 2 赐福（艾尔登法环）：清晰黄金树原画 + 柔和体积圣光 + 点击处有机浮升的金尘微光（无生硬十字星） */
 vec3 sGold(vec2 uv){
+  float asp=R.x/R.y;
   float z=1.05+.026*(.5+.5*sin(T*.035));
   float depth=smoothstep(.86,.16,uv.y);
-  vec2 pan=M*mix(.004,.015,depth);
+  vec2 pan=vec2(asp<.85?-.06:0.,0.)+M*mix(.004,.015,depth);
   vec3 c=coverSharp(tv,AS,uv,z,pan,.58);
-  float asp=R.x/R.y;
   vec2 d=(uv-vec2(.38,1.06))*vec2(asp,1.);
   float ang=atan(d.x,-d.y), r=length(d);
   float rays=fbm3(vec2(ang*6.5,S*.08))*fbm3(vec2(ang*17.+3.,-S*.12));
@@ -232,9 +235,9 @@ vec3 sHouse(vec2 uv){
   float pulse=H, pur=G;
   float z=1.05+.025*(.5+.5*sin(T*.038));
   float depth=smoothstep(.88,.14,uv.y);
-  // 希斯低频空间共振波纹（平滑克制）
+  // 希斯低频空间共振波纹（平滑克制）+ 竖屏居中 Jesse 背影
   vec2 ripple=vec2(sin(p.y*22.-T*7.5),cos(p.x*16.+T*6.))*.0032*(pulse+.12);
-  vec2 pan=M*mix(.004,.016,depth)+ripple;
+  vec2 pan=vec2(asp<.85?-.12:0.,0.)+M*mix(.004,.016,depth)+ripple;
   vec3 base=coverSharp(tv,AS,uv,z,pan,.55);
 
   // 六边形海伦德净化力场：力场内部把猩红希斯走廊转为冷峻灰金清澈色调
@@ -350,7 +353,9 @@ vec3 sLamp(vec2 uv){
     col+=vec3(.62,.76,.94)*(beam*(.08+U*.07)+ring*.55)*darkMode;
   }
 
-  float lx=min(.54,asp*.33);
+  // 竖屏下台灯左移避开右侧章节轨，避免手指拉绳误触切幕
+  float portrait=step(asp,.85);
+  float lx=mix(min(.54,asp*.33), asp*.11, portrait);
   float apex=.40;
   float yy=apex-p.y;
   float halfw=.07+.58*max(yy,0.);
@@ -362,7 +367,7 @@ vec3 sLamp(vec2 uv){
   float wire=smoothstep(.0028+px,.0028-px,abs(p.x-lx))*smoothstep(apex+.06-px,apex+.06+px,p.y);
   col=mix(col,vec3(.05,.045,.04),wire);
   float sy=smoothstep(.31-px,.325+px,p.y)*smoothstep(.45+px,.435-px,p.y);
-  float sw=.048+.092*smoothstep(.45,.31,p.y);
+  float sw=(.048+.092*smoothstep(.45,.31,p.y))*mix(1.,.72,portrait);
   float dxShade=(p.x-lx)/max(sw,.001);
   float shade=sy*smoothstep(1.+px*6.,0.94-px*6.,abs(dxShade));
   vec3 brass=vec3(.09,.07,.045)+vec3(.42,.30,.15)*pow(max(0.,1.-abs(dxShade+.28)*1.6),3.)*(.25+.75*L);
@@ -549,7 +554,8 @@ vec3 sStrand(vec2 uv){
   float scan=G;
   float z=1.05+.024*(.5+.5*sin(T*.030));
   float depth=smoothstep(.88,.14,uv.y);
-  vec2 pan=M*mix(.004,.015,depth);
+  // 竖屏向右偏移焦点，让山姆与渡河姿态完整居于画面主视觉区
+  vec2 pan=vec2(asp<.85?.16:0.,0.)+M*mix(.004,.015,depth);
   vec3 c=coverSharp(tv,AS,uv,z,pan,.52);
 
   // 峡谷上方云雾中浮现一抹极克制的「倒悬彩虹」（低饱和大气光学感）
@@ -1683,6 +1689,8 @@ addEventListener('pointermove', e => {
 
 plate.addEventListener('pointerdown', e => {
   if (e.button !== 0 || cur < 0 || cur >= NS || busy) return;
+  mouse.u = e.clientX / Math.max(1, innerWidth);
+  mouse.v = 1 - e.clientY / Math.max(1, innerHeight);
   ptrDown = true; ptrMoved = false;
   ptrStartX = lastPtrX = e.clientX; ptrStartY = lastPtrY = e.clientY;
   plate.classList.add('dragging');
@@ -1720,8 +1728,9 @@ addEventListener('pointercancel', endPointer);
 function interact(nx, ny, u = 0.5, v = 0.5) {
   if (cur === LAMP) {
     const asp = innerWidth / Math.max(1, innerHeight);
-    const cordX = Math.min(.54, asp * .33) + .048;
-    const nearCord = Math.abs(nx - cordX) < .20 && ny > -.14 && ny < .48;
+    const lx = asp < .85 ? asp * .11 : Math.min(.54, asp * .33);
+    const cordX = lx + .048;
+    const nearCord = Math.abs(nx - cordX) < (asp < .85 ? .16 : .20) && ny > -.14 && ny < .48;
     if (nearCord || ny === null) {
       const now = performance.now();
       if (now - lastLampToggle < 360) {
@@ -1897,6 +1906,8 @@ $$('[data-go]').forEach(b => b.addEventListener('click', () => {
   if (cur === INTRO && n === 0) return send();
   go(n);
 }));
+$('#mobPrev')?.addEventListener('click', () => { lockUntil = 0; step(-1); });
+$('#mobNext')?.addEventListener('click', () => { lockUntil = 0; step(1); });
 $('.skip').addEventListener('click', e => { e.preventDefault(); go(WORKS); });
 
 /* ── 观察者异象档案 + 记忆锚点样片胶片预览带 ─────────────────────── */
