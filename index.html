@@ -4,46 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>聊天框战神</title>
-<meta name="description" content="聊天框战神（ltkzs）的个人主页。七幕画面，一间白屋子。">
+<meta name="description" content="聊天框战神（ltkzs）的个人主页。十幕全幅沉浸画幕，一间白屋子。">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.ico">
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/song-regular.woff2?v=10" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="assets/fonts/garamond-italic.woff2?v=10" crossorigin>
-<link rel="preload" as="image" href="film/snow.webp?v=10">
-<link rel="stylesheet" href="style.css?v=10">
-<script defer src="main.js?v=10"></script>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/song-regular.woff2?v=11" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/garamond-italic.woff2?v=11" crossorigin>
+<link rel="preload" as="image" href="film/snow.webp?v=17">
+<link rel="stylesheet" href="style.css?v=17">
+<script defer src="main.js?v=17"></script>
 </head>
 <body class="intro">
 <a class="skip" href="#works">跳到作品</a>
 
 <p class="wm" aria-label="聊天框战神">聊天框战神</p>
-<button class="to-works" data-go="7">作品</button>
+<div class="top-act">
+  <button type="button" class="zen-btn" id="zenBtn" aria-pressed="false" aria-label="纯净观影模式（快捷键 H）" title="纯净观影（H）">隐</button>
+  <button type="button" class="to-works" data-go="10">作品</button>
+</div>
 
 <nav class="rail" aria-label="章节">
-  <button data-go="0" aria-label="第一幕 风雪"><span>风雪</span><i></i></button>
-  <button data-go="1" aria-label="第二幕 疾风"><span>疾风</span><i></i></button>
-  <button data-go="2" aria-label="第三幕 赐福"><span>赐福</span><i></i></button>
-  <button data-go="3" aria-label="第四幕 太古屋"><span>太古屋</span><i></i></button>
-  <button data-go="4" aria-label="第五幕 灯"><span>灯</span><i></i></button>
-  <button data-go="5" aria-label="第六幕 视界"><span>视界</span><i></i></button>
-  <button data-go="6" aria-label="第七幕 双星落"><span>双星落</span><i></i></button>
-  <button data-go="7" aria-label="作品"><span>作品</span><i></i></button>
+  <button type="button" data-go="0" aria-label="第一幕 风雪"><span>风雪</span><i></i></button>
+  <button type="button" data-go="1" aria-label="第二幕 疾风"><span>疾风</span><i></i></button>
+  <button type="button" data-go="2" aria-label="第三幕 赐福"><span>赐福</span><i></i></button>
+  <button type="button" data-go="3" aria-label="第四幕 太古屋"><span>太古屋</span><i></i></button>
+  <button type="button" data-go="4" aria-label="第五幕 灯"><span>灯</span><i></i></button>
+  <button type="button" data-go="5" aria-label="第六幕 视界"><span>视界</span><i></i></button>
+  <button type="button" data-go="6" aria-label="第七幕 血月"><span>血月</span><i></i></button>
+  <button type="button" data-go="7" aria-label="第八幕 倒悬虹"><span>倒悬虹</span><i></i></button>
+  <button type="button" data-go="8" aria-label="第九幕 夜之城"><span>夜之城</span><i></i></button>
+  <button type="button" data-go="9" aria-label="第十幕 双星落"><span>双星落</span><i></i></button>
+  <button type="button" data-go="10" aria-label="作品"><span>作品</span><i></i></button>
 </nav>
 
 <!-- 开场：一个聊天框。点发送，才算真正进来。 -->
-<div class="chat" role="button" tabindex="0" aria-label="对方问：你刚刚欲言又止想说什么？回车发送">
+<div class="chat" id="chatBox" role="button" tabindex="0" aria-label="对方问：你刚刚欲言又止想说什么？点击或回车发送">
   <span class="field" aria-hidden="true"><span class="txt"></span><i class="caret"></i></span>
   <span class="send" aria-hidden="true">发送</span>
 </div>
 
-<div class="plate" tabindex="0" aria-label="画面。回车或空格与画面互动。"><canvas id="stage" aria-hidden="true"></canvas></div>
+<div class="plate" tabindex="0" aria-label="全幅画幕。点击、拖拽或按空格与当前画面互动。">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <p class="manuscript" id="manuscript" aria-live="polite"></p>
+  <p class="ms-count" id="msCount" aria-hidden="true"></p>
+  <p class="dilation" id="dilation" aria-hidden="true"></p>
+</div>
 
 <div class="cap" aria-live="polite">
   <h2 class="cap-t"></h2>
   <p class="cap-n"></p>
 </div>
 <p class="note" id="note" aria-live="polite"></p>
-<p class="count" aria-hidden="true"><b>01</b> / 07</p>
+<p class="count" aria-hidden="true"><b>01</b> / 10</p>
+<div class="mob-nav" aria-label="切换章节">
+  <button type="button" id="mobPrev" aria-label="上一幕">‹</button>
+  <button type="button" id="mobNext" aria-label="下一幕">›</button>
+</div>
 <p class="hint" aria-hidden="true">向下滚动</p>
 
 <section id="works" tabindex="-1" aria-label="作品">
@@ -52,24 +67,36 @@
       <p class="kicker">作品</p>
       <h3>记忆锚点 <span class="en">Memory Anchor</span></h3>
       <p class="meta">人工智能导论课程作业 · 2026</p>
-      <a class="go" href="./memory-anchor/">在线试用 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
-      <p class="observer" id="observer"></p>
+      <div class="work-cta">
+        <a class="go" href="./memory-anchor/">在线试用 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+        <a class="go ghost" href="./memory-anchor/#search">直接检索</a>
+      </div>
+      <div class="observer" id="observer"></div>
     </header>
 
     <article class="work">
       <p class="lead">用一句话描述记忆中的画面，找回看过的视频，并定位到具体时刻。</p>
       <p>灵感来自一个常见的困扰：记得某个镜头，却想不起标题、找不回出处。标题与标签描述的往往不是画面本身，关键词检索无从下手。</p>
-      <p>项目基于对比学习的图文跨模态检索。视频按时间抽帧并保留时间戳，Chinese-CLIP（ViT-B/16）把画面和中文描述映射到同一向量空间，按余弦相似度返回最接近的片段与时间点。帧向量离线预计算，文本编码器经 8 位量化后在浏览器中运行，检索全程在本地完成，不需要服务器。</p>
+      <p>项目基于对比学习的图文跨模态检索。视频按时间抽帧并保留时间戳，Chinese-CLIP（ViT-B/16）把画面和中文描述映射到同一向量空间，按余弦相似度返回最接近的片段与时间点。帧向量离线预计算，文本编码器经 8 位量化后在浏览器的纯 JS Web Worker 中运行，检索全程在本地完成，不需要服务器。</p>
       <ul class="facts">
         <li><span>模型</span>Chinese-CLIP ViT-B/16</li>
-        <li><span>运行</span>浏览器端，ONNX，8 位量化</li>
-        <li><span>样片</span>33 条</li>
-        <li><span>局限</span>单帧检索，难以理解动作的先后</li>
+        <li><span>运行</span>浏览器端，纯 JS Web Worker，8 位量化</li>
+        <li><span>样片</span>33 条 · 281 帧画面向量</li>
+        <li><span>新增</span>512 维向量星图 · 帧相似度热力条 · 以帧搜相似 · 记忆盲盒</li>
       </ul>
+
+      <div class="strip-wrap">
+        <div class="strip-head">
+          <span>演示库样片一览</span>
+          <a href="./memory-anchor/#search">进入向量星图 →</a>
+        </div>
+        <div class="strip" id="filmstrip" aria-label="记忆锚点样片预览"></div>
+      </div>
     </article>
 
     <footer class="foot">
-      <button data-go="0">回到开头</button>
+      <button type="button" data-go="-1">回到开头</button>
+      <button type="button" data-go="0">重看十幕</button>
       <a href="film/credits.txt">影像来源</a>
       <a href="https://github.com/ltkzs11">GitHub</a>
     </footer>
