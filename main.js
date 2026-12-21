@@ -14,15 +14,15 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const body = document.body;
 
 const CAPS = [
-  ['风雪夜归人', '影之刃零', 'Snow falls. The blade returns.', '划动或点击 · 催动 2.5D 风雪'],
-  ['千里快哉风', '对马岛之魂', 'A thousand miles of wind.', '划动画面 · 引动长风笔触'],
-  ['赐 福', '艾尔登法环', 'Grace, ahead.', '点击任意处 · 升起赐福微光'],
+  ['风雪夜归人', '影之刃零', 'Snow falls. The blade returns.', '划动挥出墨刃割雪 · 点击出鞘寒芒'],
+  ['千里快哉风', '对马岛之魂', 'A thousand miles of wind.', '拂动弯曲油画笔触 · 引动指引长风'],
+  ['赐 福', '艾尔登法环', 'Grace, ahead.', '移动提灯照亮暗迹 · 点击锚定赐福指引'],
   ['太古屋', '控制', 'The Oldest House is bigger on the inside.', '长按画面 · 撕开纯白灵界与倒悬金字塔'],
   ['灯', '心灵杀手 2', "It's not a lake. It's an ocean.", '拉右侧灯绳 · 关灯用手电烧穿暗界寻字'],
   ['视 界', '星际穿越', 'Beyond the event horizon.', '拖拽画面 · 环绕黑洞轨道'],
   ['血 月', '血源诅咒', 'Seek the Paleblood to transcend the hunt.', '拖拽或点击 · 提升灵视揭开苍白血月'],
   ['倒悬虹', '死亡搁浅', 'Tomorrow is in your hands.', '点击发射 Odradek 3D 地形等高线扫描'],
-  ['夜之城', '赛博朋克 2077', 'Wake the f*** up, Samurai.', '划动偏转雨幕 · 点击触发 Relic 脉冲'],
+  ['夜之城', '赛博朋克 2077', 'Wake the f*** up, Samurai.', '移动 Kiroshi 义眼扫描 · 点击触发黑墙侵入'],
   ['双星落', '星球大战', 'Two suns set over Tatooine.', '上下拖拽或点击 · 送双日西沉']
 ];
 const NS = 10, WORKS = 10, HOUSE = 3, LAMP = 4, HOLE = 5, BLOOD = 6, STRAND = 7, CYBER = 8, DUNE = 9, INTRO = -1;
@@ -33,6 +33,7 @@ precision highp float;
 uniform vec2 R; uniform float T; uniform float S; uniform float P; uniform float K;
 uniform vec2 M; uniform float Q; uniform float L; uniform float C; uniform float H; uniform float U;
 uniform vec2 I; uniform vec2 V; uniform float G;
+uniform vec2 TR[8]; uniform float TA[8];
 uniform sampler2D tv; uniform sampler2D tv2; uniform sampler2D td; uniform float AS; uniform float AS2;
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec2 h2(vec2 p){ float n=h1(p); return vec2(n,h1(p+n+17.1)); }
@@ -46,6 +47,11 @@ float ease(float x){ x=clamp(x,0.,1.); return x<.5?4.*x*x*x:1.-pow(-2.*x+2.,3.)/
 vec2 rot(vec2 p,float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c)*p; }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 float luma(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
+float sdSeg(vec2 p,vec2 a,vec2 b){
+  vec2 pa=p-a, ba=b-a;
+  float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-6),0.,1.);
+  return length(pa-ba*h);
+}
 vec2 coverUV(float ta,vec2 uv,float z,vec2 pan){
   float a=R.x/R.y; vec2 c=uv-.5;
   if(a>ta) c.y*=ta/a; else c.x*=a/ta;
@@ -81,7 +87,7 @@ vec3 coverSharp(sampler2D s,float ta,vec2 uv,float z,vec2 pan,float amount){
 `;
 
 const SCENES = [
-`/* 0 风雪（影之刃零）：真实 2.5D 深度图视差 + 深度遮挡三层空间风雪（远雪绕过斗笠背后、近雪飘过身前） */
+`/* 0 风雪（影之刃零）：专属交互「墨刃割雪」—— 8 点水墨刀风轨迹 + 物理吹散雪花 + 点击出鞘寒芒（镜头沉稳，零雷同视差） */
 float flake(vec2 uv,float sc,float sp,float sz,float dr,float seed){
   float asp=R.x/R.y;
   vec2 p=uv*vec2(asp,1.)*sc;
@@ -96,36 +102,83 @@ float flake(vec2 uv,float sc,float sp,float sz,float dr,float seed){
 }
 vec3 sSnow(vec2 uv){
   float asp=R.x/R.y;
-  float z=1.07+.026*(.5+.5*sin(T*.04));
-  vec2 pan=vec2(.009*sin(T*.032)+(asp<.85?-.06:0.),0.);
-  vec2 du=depthUV(AS,uv,z,pan,.022);
+  float z=1.06+.020*(.5+.5*sin(T*.038));
+  vec2 pan=vec2(.006*sin(T*.030)+(asp<.85?-.06:0.),0.);
+
+  // 计算 8 点鼠标水墨刀风轨迹（空间定格弧线 + 挥刀切向空气折射 + 银锋墨晕）
+  vec2 pAsp=uv*vec2(asp,1.);
+  float inkBand=0., steelEdge=0., wakePush=0.;
+  vec2 refrDir=vec2(0.);
+  for(int i=0;i<7;i++){
+    vec2 a=TR[i]*vec2(asp,1.), b=TR[i+1]*vec2(asp,1.);
+    float segLen=length(b-a);
+    float fade=TA[i]*smoothstep(.0015,.010,segLen);
+    if(fade>.01){
+      float dist=sdSeg(pAsp,a,b);
+      float taper=1.-float(i)/7.5;
+      float w=mix(.004,.020,taper)*(.75+.55*min(segLen*18.,1.));
+      float brushNoise=.70+.60*fbm3(pAsp*26.+vec2(float(i)*3.1,-T*2.2));
+      inkBand=max(inkBand, exp(-pow(dist/max(w*2.4,.005),2.))*fade*brushNoise);
+      steelEdge=max(steelEdge, exp(-pow(dist/max(w*.38,.0022),2.))*fade*taper);
+      float push=exp(-dist*13.)*fade;
+      wakePush=max(wakePush,push);
+      vec2 dir=normalize(b-a+vec2(1e-5));
+      refrDir+=vec2(-dir.y,dir.x)*push*sin(dist*48.-T*9.);
+    }
+  }
+
+  // 刀风扰动真实背景采样（极轻镜头视差，重心全在刀风切雪手感）
+  vec2 du=depthUV(AS,uv,z,pan,.008)+refrDir*.009;
+  du=clamp(du,.002,.998);
   float d=texture2D(td,du).r;
-  vec3 c=coverSharpUV(tv,du,z,.62);
+  vec3 c=coverSharpUV(tv,du,z,.64);
   float lum=luma(c);
-  c=mix(vec3(lum),c,.78)*vec3(.93,.98,1.06);
-  // 深度感知寒雾：只盘绕在远景山谷与屋檐后，不洗白前景斗笠背影
+  c=mix(vec3(lum),c,.74)*vec3(.92,.98,1.06);
+
+  // 点击出鞘寒芒：沿横向斩出一道锋利的银白弧光并震散附近寒雾
+  vec2 cp=(uv-I)*vec2(asp,1.);
+  float slashCut=exp(-abs(cp.y-cp.x*.18)*58.)*exp(-abs(cp.x)*2.4)*U;
+  float slashRing=exp(-pow((length(cp)-(.04+(1.-U)*.46))*24.,2.))*U*.65;
+
+  // 深度感知寒雾（刀风与出鞘寒芒所过之处物理破开寒雾）
   float farMask=smoothstep(.76,.18,d);
+  float fogClear=clamp(wakePush*.90+slashRing*1.2,0.,1.);
   float fog=fbm(vec2(uv.x*2.2-S*.075,uv.y*2.8+T*.015));
   float mist=fbm3(vec2(uv.x*4.2-S*.13,uv.y*3.4));
-  c=mix(c,vec3(.76,.85,.94),smoothstep(.44,.94,fog)*.20*farMask);
-  c+=vec3(.72,.84,.96)*mist*(.045+U*.025)*(.45+.55*farMask);
-  // 三层 Z 深度遮挡风雪：远雪被前景斗笠遮挡、中雪穿行檐下、近雪掠过镜头前
-  float sFar=flake(uv,16.,.88,.032,.56,1.)*.36*smoothstep(.58,.24,d);
-  float sMid=flake(uv,8.6,.72,.038,.62,9.)*.54*smoothstep(.88,.48,d);
-  float sNear=flake(uv,4.1,.52,.044,.68,21.)*.48;
-  c+=vec3(.94,.97,1.)*(sFar+sMid+sNear)*(.86+.14*sin(T*.25));
+  c=mix(c,vec3(.76,.85,.94),smoothstep(.44,.94,fog)*.20*farMask*(1.-fogClear*.75));
+  c+=vec3(.72,.84,.96)*mist*(.042+U*.02)*(.45+.55*farMask);
+
+  // 水墨刀痕：深沉墨韵边缘 + 冷冽银白刀锋高光（武侠水墨质感，清晰克制）
+  c=mix(c, c*.18+vec3(.01,.02,.04), clamp(inkBand*.72,0.,.72));
+  c+=vec3(.86,.95,1.)*(steelEdge*1.15 + slashCut*1.25 + slashRing*.55);
+
+  // 三层 Z 深度遮挡风雪：刀风经过时将附近雪花向外卷散涡旋！
+  vec2 snowWarp=uv - refrDir*.055;
+  float sFar=flake(snowWarp,16.,.88,.032,.56,1.)*.36*smoothstep(.58,.24,d);
+  float sMid=flake(snowWarp,8.6,.72,.038,.62,9.)*.54*smoothstep(.88,.48,d);
+  float sNear=flake(snowWarp,4.1,.52,.044,.68,21.)*.48;
+  c+=vec3(.94,.97,1.)*(sFar+sMid+sNear)*(.86+.14*sin(T*.25)+wakePush*.35);
   return aces(c*1.05);
 }
 void main(){ gl_FragColor=vec4(sSnow(gl_FragCoord.xy/R),1.); }
 `,
-`/* 1 疾风（对马岛之魂）：2.5D 深度分层视差 + 印象派实时油画笔触 + 单调相位指引长风 */
+`/* 1 疾风（对马岛之魂）：专属交互「拂风写意」—— 鼠标速度实时弯曲油画笔触 + 光标局部写实聚焦 + 拂出指引长风与飞叶 */
 vec3 img(vec2 u){
   float asp=R.x/R.y;
   vec2 focus=vec2(asp<.85?-.16:0.,0.);
-  vec2 du=depthUV(AS,u,1.06,focus,.018);
-  return coverSharpUV(tv,du,1.06,.42);
+  vec2 du=depthUV(AS,u,1.05,focus,.009);
+  return coverSharpUV(tv,du,1.05,.46);
 }
-float wang(vec2 u){ return .12+(fbm3(u*1.5+vec2(-S*.045,T*.018))-.5)*.72; }
+float wang(vec2 u){
+  float asp=R.x/R.y;
+  float base=.12+(fbm3(u*1.5+vec2(-S*.045,T*.018))-.5)*.72;
+  // 鼠标拂过之处：油画笔触顺着你的移动方向局部伏倒弯曲，像手拂过湿润油彩与花海！
+  vec2 toPtr=(u-TR[0])*vec2(asp,1.);
+  float inf=exp(-dot(toPtr,toPtr)*11.);
+  float vMag=min(length(V),1.3);
+  float targetAng=vMag>.02 ? atan(V.y, V.x) : base;
+  return mix(base, targetAng, inf*min(vMag*1.4,.85));
+}
 vec3 strokes(vec2 uv,vec3 base,float sz,float seed,float detail){
   float asp=R.x/R.y;
   vec2 q=uv*vec2(asp,1.)/sz; vec2 g=floor(q);
@@ -137,7 +190,7 @@ vec3 strokes(vec2 uv,vec3 base,float sz,float seed,float detail){
     vec2 cu=cq*sz/vec2(asp,1.);
     float grass=smoothstep(.58,.38,cu.y);
     float wave=sin(cu.x*8.-S*1.95+cu.y*5.+h.x*.8);
-    float a=wang(cu)*(1.-grass*.5)+grass*(.24+wave*.32);
+    float a=wang(cu)*(1.-grass*.42)+grass*(.24+wave*.32);
     vec2 d=rot(q-cq,a);
     float Ls=1.06+h.y*.70, Ws=.3+h.x*.14;
     vec2 e=d/vec2(Ls,Ws);
@@ -168,14 +221,36 @@ float windRibbon(vec2 uv,float y0,float amp,float freq,float sp){
   return ribbon*dash*smoothstep(0.,.18,uv.x)*smoothstep(1.,.82,uv.x);
 }
 vec3 sWind(vec2 uv){
-  vec3 c=img(uv);
+  float asp=R.x/R.y;
+  vec3 raw=img(uv);
   vec2 dx=vec2(.006,0.), dy=vec2(0.,.008);
   float k=length(img(uv+dx)-img(uv-dx))+length(img(uv+dy)-img(uv-dy));
-  c=strokes(uv,c,.034,1.,1.);
-  c=strokes(uv,c,.019,9.,1.);
-  c=strokes(uv,c,.0095,23.,smoothstep(.04,.18,k));
+
+  // 动态写意聚焦：光标凝视处油画笔触收细显露武士与彼岸花锐利细节，外围保持奔放写意笔触
+  float gaze=exp(-dot((uv-TR[0])*vec2(asp,1.), (uv-TR[0])*vec2(asp,1.))*7.5);
+  vec3 c=strokes(uv,raw,.034,1.,1.-gaze*.55);
+  c=strokes(uv,c,.019,9.,1.-gaze*.28);
+  c=strokes(uv,c,.0095,23.,clamp(smoothstep(.04,.18,k)+gaze*.75,0.,1.));
+
+  // 随鼠标轨迹生成的三条白色「指引之风」丝带（对马岛招牌交互！）
+  vec2 pAsp=uv*vec2(asp,1.);
+  float guideTrail=0.;
+  for(int i=0;i<7;i++){
+    vec2 a=TR[i]*vec2(asp,1.), b=TR[i+1]*vec2(asp,1.);
+    float segLen=length(b-a);
+    float fade=TA[i]*smoothstep(.002,.010,segLen);
+    if(fade>.01){
+      vec2 dir=normalize(b-a+vec2(1e-5));
+      vec2 nrm=vec2(-dir.y,dir.x);
+      float w1=sdSeg(pAsp+nrm*.022*sin(T*3.8+float(i)*1.2), a, b);
+      float w2=sdSeg(pAsp-nrm*.026*cos(T*3.2+float(i)*1.5), a, b);
+      float w3=sdSeg(pAsp, a, b);
+      guideTrail=max(guideTrail, (exp(-w1*95.)*.85+exp(-w2*110.)*.70+exp(-w3*130.)*.60)*fade);
+    }
+  }
+
   float wr=windRibbon(uv,.66,.045,4.2,1.4)+windRibbon(uv,.48,.055,3.4,1.7)*.8+windRibbon(uv,.31,.04,5.,1.95)*.65;
-  c+=vec3(.96,.95,.9)*wr*(.18+U*.14);
+  c+=vec3(.98,.97,.92)*(wr*(.16+U*.18) + guideTrail*.78);
   float l=leaf(uv,7.,1.4,3.)+leaf(uv,4.,1.0,11.)*.82;
   c=mix(c,vec3(.98,.74,.34),clamp(l*.88,0.,1.));
   c=mix(vec3(luma(c)),c,1.18);
@@ -185,28 +260,63 @@ vec3 sWind(vec2 uv){
 }
 void main(){ gl_FragColor=vec4(sWind(gl_FragCoord.xy/R),1.); }
 `,
-`/* 2 赐福（艾尔登法环）：2.5D 深度图视差 + 穿透远景云雾的体积圣光 + 点击流转赐福微光 */
+`/* 2 赐福（艾尔登法环）：专属交互「黄金树凝视与赐福提灯」—— 2.5D 深度法线实时金光重打光 + 点击锚定赐福向黄金树拉出指引光弧 */
 vec3 sGold(vec2 uv){
   float asp=R.x/R.y;
-  float z=1.06+.024*(.5+.5*sin(T*.035));
+  float z=1.06+.022*(.5+.5*sin(T*.035));
   vec2 pan=vec2(asp<.85?-.06:0.,0.);
-  vec2 du=depthUV(AS,uv,z,pan,.020);
+  vec2 du=depthUV(AS,uv,z,pan,.012);
   float d=texture2D(td,du).r;
   vec3 c=coverSharpUV(tv,du,z,.58);
-  vec2 gSrc=vec2(.38,1.06)-M*.012;
+
+  // 由真实深度图梯度即时重建 3D 表面法线：鼠标化身一盏漂浮的赐福金灯，照亮暗处哥特古塔与沼泽浮雕！
+  vec2 eps=vec2(.006,.006*asp);
+  float dL=texture2D(td,clamp(du-vec2(eps.x,0.),.002,.998)).r;
+  float dR=texture2D(td,clamp(du+vec2(eps.x,0.),.002,.998)).r;
+  float dB=texture2D(td,clamp(du-vec2(0.,eps.y),.002,.998)).r;
+  float dT=texture2D(td,clamp(du+vec2(0.,eps.y),.002,.998)).r;
+  vec3 surfN=normalize(vec3((dL-dR)*4.8, (dB-dT)*4.8, .35));
+
+  vec2 lPos=TR[0];
+  vec2 d2d=(uv-lPos)*vec2(asp,1.);
+  float r2d=length(d2d);
+  vec3 lVec=vec3(-d2d, .22);
+  vec3 lDir=normalize(lVec);
+  float atten=exp(-r2d*r2d*7.5);
+  float ndl=max(dot(surfN,lDir),0.);
+  float rim=pow(1.-max(surfN.z,0.),1.8)*atten;
+  // 真实 2.5D 深度法线金光重打光：光标化作一盏赐福灵火，照亮暗处哥特古塔与石壁浮雕！
+  c+=c*vec3(1.35,.92,.36)*(.55+2.1*ndl)*atten*1.45;
+  float lanternHalo=exp(-r2d*r2d*28.)*(.42+.10*sin(T*3.2));
+  float lanternCore=exp(-r2d*r2d*2400.)*1.35 + exp(-r2d*r2d*320.)*.48;
+  float flareH=exp(-abs(d2d.y)*110.)*exp(-abs(d2d.x)*14.)*.55;
+  c+=vec3(1.,.88,.48)*(rim*.55 + lanternHalo + lanternCore + flareH);
+
+  // 黄金树远空体积圣光（受深度遮挡）
+  vec2 gSrc=vec2(.38,1.02);
   vec2 dd=(uv-gSrc)*vec2(asp,1.);
   float ang=atan(dd.x,-dd.y), r=length(dd);
   float rays=fbm3(vec2(ang*6.5,S*.08))*fbm3(vec2(ang*17.+3.,-S*.12));
-  // 体积圣光主要绕行于黄金树远空与遗迹之间，被前景沼泽自然遮挡
   float skyOcc=smoothstep(.82,.16,d);
-  float bloom=pow(rays,1.55)*(.68+U*.18)*smoothstep(1.38,.12,r)*(.30+.70*skyOcc);
+  float bloom=pow(rays,1.55)*(.62+U*.18)*smoothstep(1.38,.12,r)*(.30+.70*skyOcc);
   c+=vec3(1.,.82,.42)*bloom*(.45+.55*luma(c));
 
+  // 点击锚定的赐福点 + 蜿蜒指向黄金树的「赐福指引光弧」（Guidance of Grace）
   if(G>.01){
     vec2 gp=(uv-I)*vec2(asp,1.);
-    float softCore=exp(-length(gp*vec2(1.1,.85))*14.)*(.45+.15*sin(T*2.4));
-    float riseMist=exp(-abs(gp.x)*11.)*smoothstep(-.04,.06,gp.y)*exp(-max(gp.y,0.)*5.5)*fbm3(vec2(gp.x*10.,gp.y*8.-S*.65));
-    c+=vec3(1.,.86,.48)*(softCore+riseMist*.95)*G*(.76+U*.18);
+    float gr=length(gp);
+    float graceCore=exp(-gr*gr*1400.)*1.85 + exp(-gr*gr*95.)*(.65+.18*sin(T*2.8));
+    float graceWing=exp(-abs(gp.y)*95.)*exp(-abs(gp.x)*11.)*.75 + exp(-abs(gp.x)*110.)*exp(-abs(gp.y)*18.)*.55;
+    float riseMist=exp(-abs(gp.x)*14.)*smoothstep(-.03,.06,gp.y)*exp(-max(gp.y,0.)*5.2)*fbm3(vec2(gp.x*12.,gp.y*9.-S*.75));
+    // 从赐福点 I 弯向黄金树树冠 (.35, .88) 的金色流动指引丝带
+    vec2 treePt=vec2(.35,.88);
+    vec2 ab=treePt-I;
+    float tArc=clamp(dot(uv-I,ab)/max(dot(ab,ab),1e-5),0.,1.);
+    vec2 arcPt=mix(I,treePt,tArc)+vec2(sin(tArc*3.14159)*.08+sin(tArc*9.-T*2.4)*.015, cos(tArc*7.-T*2.)*.010)*sin(tArc*3.14159);
+    float dArc=length((uv-arcPt)*vec2(asp,1.));
+    float flow=.50+.50*sin(tArc*18.-T*4.2);
+    float guideArc=(exp(-dArc*58.)*1.35 + exp(-dArc*18.)*.38)*sin(tArc*3.14159)*(.55+.45*flow);
+    c+=vec3(1.,.90,.50)*(graceCore + graceWing + riseMist*1.1 + guideArc)*G*(.95+U*.20);
   }
 
   for(int k=0;k<2;k++){
@@ -215,7 +325,7 @@ vec3 sGold(vec2 uv){
     vec2 id=floor(p), f=fract(p)-.5; float h=h1(id+31.+float(k)*17.);
     float m=smoothstep(.085,0.,length(f-(h2(id)-.5)*.62))*step(.78,h)*(.5+.5*sin(T*2.4+h*40.));
     float occ=k==0 ? 1. : smoothstep(.78,.28,d);
-    c+=vec3(1.,.84,.48)*m*occ*(k==0?.62:.44)*(1.+U*.24);
+    c+=vec3(1.,.84,.48)*m*occ*(k==0?.58:.42)*(1.+U*.24);
   }
   c*=.98+.02*sin(T*.6);
   return aces(c*1.04);
@@ -696,48 +806,83 @@ vec3 sStrand(vec2 uv){
 }
 void main(){ gl_FragColor=vec4(sStrand(gl_FragCoord.xy/R),1.); }
 `,
-`/* 8 夜之城（赛博朋克 2077 Cyberpunk 2077）：实景日本街全息锦鲤 & 红灯笼无缝循环 Cinemagraph 实时视频纹理 + 霓虹斜雨 + Relic 脉冲 */
+`/* 8 夜之城（赛博朋克 2077）：4K V 坐 Quadra 眺望荒坂塔/Kiroshi 夜之城 + 2.5D 深度视差 + 鼠标 Kiroshi 义眼建筑线框扫描 + 点击黑墙猩红侵入波 */
 vec3 sCyber(vec2 uv){
   float asp=R.x/R.y;
   vec2 p=(uv-.5)*vec2(asp,1.);
-  float relic=U;
-  float z=1.04+.018*(.5+.5*sin(T*.034));
-  vec2 pan=vec2(asp<.85?-.04:0.,0.)+M*.012;
+  float breach=G;
+  float z=1.06+.020*(.5+.5*sin(T*.032));
+  vec2 focus=vec2(asp<.85?.08:0.,0.);
+  vec2 du=depthUV(AS,uv,z,focus,.022);
+  float d=texture2D(td,du).r;
 
-  // 点击触发克制真实的 Relic 生物芯片水平微错位 + 青红微色散
-  float slice=sin(uv.y*110.+T*24.)*step(.78,h1(vec2(floor(uv.y*52.),floor(T*10.))));
-  vec2 u=uv+vec2(slice*.008*relic,0.);
-  vec3 c=coverSharp(tv,AS,u,z,pan,.45);
-  if(relic>.02){
-    float rCh=cover(tv,AS,u+vec2(.0045*relic,0.),z,pan).r;
-    float bCh=cover(tv,AS,u-vec2(.0045*relic,0.),z,pan).b;
-    c=mix(c,vec3(rCh,c.g,bCh),.62*relic);
+  // 实时 Sobel 建筑/车身轮廓提取（驱动 Kiroshi 义眼与黑墙赛博线框！）
+  vec2 px=vec2(1.4/1920.,1.4/1080.);
+  float lL=luma(texture2D(tv,clamp(du-vec2(px.x,0.),.002,.998)).rgb);
+  float lR=luma(texture2D(tv,clamp(du+vec2(px.x,0.),.002,.998)).rgb);
+  float lB=luma(texture2D(tv,clamp(du-vec2(0.,px.y),.002,.998)).rgb);
+  float lT=luma(texture2D(tv,clamp(du+vec2(0.,px.y),.002,.998)).rgb);
+  float edge=clamp(length(vec2(lR-lL,lT-lB))*6.5,0.,1.);
+
+  vec3 c=coverSharpUV(tv,du,z,.56);
+
+  // 1) 鼠标 Kiroshi 义眼实时扫描视窗：光标扫过车身与摩天大楼时透出青金精密建筑线框与微距刻度
+  vec2 kd=(uv-TR[0])*vec2(asp,1.);
+  float kr=length(kd);
+  float kLens=exp(-kr*kr*26.);
+  float kRing=exp(-pow((kr-.19)*68.,2.))*.65 + exp(-pow((kr-.215)*90.,2.))*.25;
+  float kCross=(smoothstep(.0022,0.,abs(kd.x))*step(.018,abs(kd.y))*step(abs(kd.y),.055)
+               +smoothstep(.0022,0.,abs(kd.y))*step(.018,abs(kd.x))*step(abs(kd.x),.055))*.45;
+  float scanLines=.82+.18*sin(uv.y*280.-T*6.);
+  vec3 kiroshiCol=mix(c*.55+vec3(.01,.05,.08), c*.75, .45)*scanLines
+                 +vec3(.12,.94,1.)*pow(edge,1.25)*1.45
+                 +vec3(1.,.18,.52)*pow(edge,2.5)*.65;
+  c=mix(c, kiroshiCol, kLens*.72);
+  c+=vec3(.18,.95,1.)*(kRing*.52 + kCross);
+
+  // 2) 点击触发「往日之影 · 黑墙（Blackwall）猩红侵入波」：沿 2.5D 深度扫过全城，瞬间化作黑曜石与猩红数据线框！
+  if(breach>.005 && breach<1.75){
+    float bd=length((uv-I)*vec2(asp,1.));
+    float front=exp(-pow((bd-breach)*44.,2.));
+    float band=smoothstep(breach+.02,breach-.16,bd)*smoothstep(breach-.52,breach-.08,bd);
+    float fade=smoothstep(1.75,1.0,breach);
+    float slice=sin(uv.y*120.+T*26.)*step(.76,h1(vec2(floor(uv.y*58.),floor(T*12.))));
+    vec3 bwBg=vec3(.025,.006,.010)+vec3(1.,.10,.14)*pow(edge,1.1)*1.95
+             +vec3(1.,.32,.18)*abs(slice)*.55
+             +vec3(.95,.08,.16)*smoothstep(.92,1.,fbm3(uv*vec2(48.,14.)+vec2(0.,T*3.)))*.45;
+    c=mix(c, bwBg, clamp(band*.88*fade,0.,1.));
+    c+=vec3(1.,.16,.20)*front*1.35*fade;
   }
 
-  // 全息锦鲤与红灯笼高光在雨夜空气中的柔和呼吸辉光
-  float hi=smoothstep(.54,1.,luma(c));
-  c+=c*hi*(.14+.06*sin(T*1.8+uv.x*4.)+relic*.14);
+  // 远空霓虹招牌呼吸辉光 + 高楼间游弋的远景浮空车尾灯
+  float hi=smoothstep(.60,1.,luma(c));
+  c+=c*hi*(.10+.05*sin(T*1.6+uv.x*4.));
+  float farMask=smoothstep(.65,.18,d);
+  for(int i=0;i<3;i++){
+    float fi=float(i);
+    float ay=.54+fi*.10;
+    float ax=fract(T*(.032+fi*.011)*(mod(fi,2.)<.5?1.:-1.)+fi*.37);
+    vec2 ap=(uv-vec2(ax,ay))*vec2(asp,1.);
+    float av=exp(-length(ap*vec2(1.,4.5))*48.);
+    c+=mix(vec3(1.,.24,.28),vec3(.32,.92,1.),mod(fi,2.))*av*.65*farMask;
+  }
 
-  // 高空摩天楼缝隙间的青红赛博雾气
-  float mist=fbm3(vec2(uv.x*2.6-S*.035,uv.y*4.2));
-  c+=mix(vec3(.02,.22,.28),vec3(.24,.04,.12),smoothstep(.2,.8,uv.x))*mist*smoothstep(.28,.88,uv.y)*.14;
-
-  // 纤细密集的赛博霓虹斜雨（随鼠标横移轻柔偏转雨角）
-  float slant=2.5+M.x*2.2;
+  // 深度分层赛博霓虹斜雨（远雨落在荒坂塔群间、近雨掠过跑车前景）
+  float slant=2.2+M.x*2.0;
   for(int k=0;k<2;k++){
-    float sc=k==0?54.:88.;
+    float sc=k==0?52.:86.;
     vec2 rp=uv*vec2(asp,1.)*vec2(sc,sc*.13);
     rp.x+=uv.y*slant;
-    rp.y+=S*(k==0?4.2:6.0);
+    rp.y+=S*(k==0?4.0:5.8);
     vec2 id=floor(rp), f=fract(rp)-.5;
     float h=h1(id+float(k)*43.);
-    float drop=smoothstep(.048,0.,abs(f.x-(h-.5)*.45))*smoothstep(.44,.08,abs(f.y))*step(.76,h);
-    vec3 rTint=h>.88 ? vec3(1.,.32,.58) : vec3(.42,.92,1.);
-    c+=rTint*drop*(k==0?.22:.12);
+    float drop=smoothstep(.048,0.,abs(f.x-(h-.5)*.45))*smoothstep(.44,.08,abs(f.y))*step(.78,h);
+    float occ=k==1 ? smoothstep(.82,.25,d) : 1.;
+    vec3 rTint=h>.88 ? vec3(1.,.28,.56) : vec3(.38,.92,1.);
+    c+=rTint*drop*occ*(k==0?.20:.12);
   }
 
-  c+=vec3(0.,.92,1.)*abs(slice)*relic*.16;
-  c*=1.-.30*pow(length(p*vec2(.76,1.)),2.);
+  c*=1.-.28*pow(length(p*vec2(.76,1.)),2.);
   return aces(c*1.05);
 }
 void main(){ gl_FragColor=vec4(sCyber(gl_FragCoord.xy/R),1.); }
@@ -1216,44 +1361,19 @@ const IMGS = [
   'film/house_d.webp',
   'film/lake_d.webp',
   'film/blood_d.webp',
-  'film/strand_d.webp'
+  'film/strand_d.webp',
+  'film/cyber_d.webp'
 ];
 const DEPTH_START = 10;
 const SCENE_TEX = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 6: 5, 7: 6, 8: 7 };
 const SCENE_TEX2 = { 4: 8, 6: 9 };
-const SCENE_DEPTH = { 0: 10, 1: 11, 2: 12, 3: 13, 4: 14, 6: 15, 7: 16 };
+const SCENE_DEPTH = { 0: 10, 1: 11, 2: 12, 3: 13, 4: 14, 6: 15, 7: 16, 8: 17 };
 const aspects = [
   16 / 9, 1600 / 680, 16 / 9, 16 / 9, 16 / 9, 16 / 9, 16 / 9, 16 / 9,
   16 / 9, 16 / 9,
-  16 / 9, 1600 / 680, 16 / 9, 16 / 9, 16 / 9, 16 / 9, 16 / 9
+  16 / 9, 1600 / 680, 16 / 9, 16 / 9, 16 / 9, 16 / 9, 16 / 9, 16 / 9
 ];
 let ok = !!gl, progs = [], trans = null, fbos = [null, null], imgTex = [], imgEls = [];
-let cyberVideo = null, cyberVideoTex = null, cyberVideoReady = false, cyberVideoAspect = 16 / 9;
-
-function ensureCyberVideo(playNow) {
-  if (reduce) return;
-  if (!cyberVideo) {
-    const v = document.createElement('video');
-    v.src = 'film/cyber.mp4?v=16';
-    v.loop = true;
-    v.muted = true;
-    v.playsInline = true;
-    v.setAttribute('playsinline', '');
-    v.setAttribute('muted', '');
-    v.preload = 'auto';
-    v.addEventListener('loadeddata', () => {
-      if (v.videoWidth && v.videoHeight) cyberVideoAspect = v.videoWidth / v.videoHeight;
-      cyberVideoReady = true;
-      requestRender();
-    });
-    cyberVideo = v;
-  }
-  if (playNow) {
-    if (cyberVideo.paused) cyberVideo.play().catch(() => {});
-  } else if (!cyberVideo.paused) {
-    cyberVideo.pause();
-  }
-}
 
 function compile(src) {
   const sh = (type, s) => {
@@ -1266,7 +1386,10 @@ function compile(src) {
   gl.attachShader(p, sh(gl.FRAGMENT_SHADER, src));
   gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-  const u = {}; 'R T S P K M Q L C H U I V G AS AS2 tv tv2 td ta tb'.split(' ').forEach(n => u[n] = gl.getUniformLocation(p, n));
+  const u = {};
+  'R T S P K M Q L C H U I V G AS AS2 tv tv2 td ta tb TR TA'.split(' ').forEach(n => {
+    u[n] = gl.getUniformLocation(p, n) || gl.getUniformLocation(p, n + '[0]');
+  });
   return { p, u };
 }
 function mkTex(initRgb = [20, 20, 24]) {
@@ -1300,7 +1423,6 @@ function initGL() {
     trans = compile(TRANS);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     IMGS.forEach((_, i) => { imgTex.push(mkTex(i >= DEPTH_START ? [107, 107, 107] : [20, 20, 24])); uploadImage(i); });
-    cyberVideoTex = mkTex([12, 16, 24]);
     ok = true;
     body.classList.remove('nogl');
     return true;
@@ -1311,7 +1433,7 @@ else body.classList.add('nogl');
 
 cv.addEventListener('webglcontextlost', e => {
   e.preventDefault();
-  ok = false; progs = []; fbos = [null, null]; imgTex = []; cyberVideoTex = null; trans = null;
+  ok = false; progs = []; fbos = [null, null]; imgTex = []; trans = null;
 });
 cv.addEventListener('webglcontextrestored', () => {
   if (initGL()) { resize(); requestRender(); }
@@ -1324,7 +1446,6 @@ function prog(i) {
 }
 function prewarm(i) {
   if (!ok || i < 0 || i >= NS || progs[i]) return;
-  if (i === CYBER) ensureCyberVideo(false);
   const run = () => { if (ok && !progs[i]) prog(i); };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1200 });
   else setTimeout(run, 350);
@@ -1333,7 +1454,7 @@ IMGS.forEach((src, i) => {
   const im = new Image(); im.decoding = 'async';
   imgEls[i] = im;
   im.onload = () => { uploadImage(i); requestRender(); };
-  im.src = src + '?v=16';
+  im.src = src + '?v=17';
 });
 
 /* ── 尺寸与动态 Retina 超清渲染（DRS） ─── */
@@ -1412,6 +1533,10 @@ let rafId = 0, dirty = false;
 
 const mouse = { x: 0, y: 0, tx: 0, ty: 0, u: 0.5, v: 0.5 };
 const strokeVel = { x: 0, y: 0 };
+const trailXY = new Float32Array(16);
+const trailAge = new Float32Array(8);
+for (let i = 0; i < 8; i++) { trailXY[i * 2] = 0.5; trailXY[i * 2 + 1] = 0.5; trailAge[i] = 0; }
+const snowClick = { u: 0.5, v: 0.5 };
 const gracePos = { u: 0.68, v: 0.26, tu: 0.68, tv: 0.26, planted: 0, plantedTarget: 0 };
 let holdingHouse = false, purify = 0;
 let lakeAwaken = 0, lakeAwakenNotified = false;
@@ -1419,6 +1544,8 @@ const holeOrbit = { yaw: 0, pit: 0, tYaw: 0, tPit: 0 };
 let bloodClear = 0, bloodClearTarget = 0;
 let scanWave = 0, scanActive = false;
 const scanPos = { u: 0.5, v: 0.35 };
+let cyberBreach = 0, cyberBreachActive = false;
+const cyberPos = { u: 0.5, v: 0.5 };
 let duneDusk = 0, duneDuskTarget = 0, duneDir = 1;
 let lastVisitedScene = -1;
 
@@ -1463,29 +1590,26 @@ function renderScene(slot, i, now, inTransition) {
   gl.uniform1f(P.u.U, impulse);
 
   let ix = mouse.u, iy = mouse.v, gVal = 0;
-  if (i === 2) { ix = gracePos.u; iy = gracePos.v; gVal = gracePos.planted; }
+  if (i === 0) { ix = snowClick.u; iy = snowClick.v; }
+  else if (i === 2) { ix = gracePos.u; iy = gracePos.v; gVal = gracePos.planted; }
   else if (i === HOUSE) { gVal = purify; }
   else if (i === LAMP) { ix = mouse.u; iy = mouse.v; gVal = lakeAwaken; }
   else if (i === HOLE) { ix = holeOrbit.yaw; iy = holeOrbit.pit; }
   else if (i === BLOOD) { gVal = bloodClear; }
   else if (i === STRAND) { ix = scanPos.u; iy = scanPos.v; gVal = scanWave; }
+  else if (i === CYBER) { ix = cyberPos.u; iy = cyberPos.v; gVal = cyberBreach; }
   else if (i === DUNE) { gVal = duneDusk; }
 
   gl.uniform2f(P.u.I, ix, iy);
   gl.uniform2f(P.u.V, strokeVel.x, strokeVel.y);
   gl.uniform1f(P.u.G, gVal);
+  if (P.u.TR) gl.uniform2fv(P.u.TR, trailXY);
+  if (P.u.TA) gl.uniform1fv(P.u.TA, trailAge);
 
   const texIdx = SCENE_TEX[i];
   if (texIdx !== undefined) {
-    gl.activeTexture(gl.TEXTURE0);
-    if (i === CYBER && cyberVideoReady && cyberVideo && cyberVideo.readyState >= 2 && cyberVideoTex && !reduce) {
-      gl.bindTexture(gl.TEXTURE_2D, cyberVideoTex);
-      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, cyberVideo); } catch {}
-      gl.uniform1i(P.u.tv, 0); gl.uniform1f(P.u.AS, cyberVideoAspect);
-    } else {
-      gl.bindTexture(gl.TEXTURE_2D, imgTex[texIdx]);
-      gl.uniform1i(P.u.tv, 0); gl.uniform1f(P.u.AS, aspects[texIdx]);
-    }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, imgTex[texIdx]);
+    gl.uniform1i(P.u.tv, 0); gl.uniform1f(P.u.AS, aspects[texIdx]);
   }
   const tex2Idx = SCENE_TEX2[i];
   if (tex2Idx !== undefined && P.u.tv2) {
@@ -1530,8 +1654,7 @@ function setChrome(n) {
     hintEl.textContent = (n === 0 ? '向下滚动 · ' : '') + CAPS[n][3];
     applyFallback(n);
   }
-  if (n === CYBER) ensureCyberVideo(true);
-  else if (cyberVideo) ensureCyberVideo(false);
+  for (let k = 0; k < 8; k++) { trailXY[k * 2] = mouse.u; trailXY[k * 2 + 1] = mouse.v; trailAge[k] = 0; }
   if (n !== LAMP) { activeManuscript = -1; manuscriptEl.classList.remove('on'); }
 }
 function caption(n, delay) {
@@ -1663,6 +1786,12 @@ function frame(now) {
   mouse.x += (mouse.tx - mouse.x) * (reduce ? 1 : .055);
   mouse.y += (mouse.ty - mouse.y) * (reduce ? 1 : .055);
   strokeVel.x *= .92; strokeVel.y *= .92;
+  // 8 点光标轨迹保持空间弧线定格，仅随时间柔和消融（驱动 01 墨刃刀风 / 02 指引之风 / 03 赐福提灯 / 09 Kiroshi 义眼）
+  trailXY[0] += (mouse.u - trailXY[0]) * (reduce ? 1 : .38);
+  trailXY[1] += (mouse.v - trailXY[1]) * (reduce ? 1 : .38);
+  for (let k = 0; k < 8; k++) {
+    trailAge[k] = Math.max(0, trailAge[k] - dtSec * (0.95 + k * 0.08));
+  }
   lampL += ((lampOn ? 1 : 0) - lampL) * (reduce ? 1 : .09);
   cordTarget = reduce ? 0 : cordTarget * .84;
   cord += (cordTarget - cord) * (reduce ? 1 : .20);
@@ -1699,6 +1828,10 @@ function frame(now) {
   if (scanActive) {
     scanWave += dtSec * 1.05;
     if (scanWave >= 1.68) { scanActive = false; scanWave = 0; }
+  }
+  if (cyberBreachActive) {
+    cyberBreach += dtSec * 1.22;
+    if (cyberBreach >= 1.78) { cyberBreachActive = false; cyberBreach = 0; }
   }
   const awakenTarget = dossier.manuscripts.size >= 3 ? 1 : 0;
   lakeAwaken += (awakenTarget - lakeAwaken) * (reduce ? 1 : .045);
@@ -1784,11 +1917,30 @@ addEventListener('pointermove', e => {
   const dx = (e.clientX - lastPtrX) / Math.max(1, innerWidth);
   const dy = -(e.clientY - lastPtrY) / Math.max(1, innerHeight);
   lastPtrX = e.clientX; lastPtrY = e.clientY;
+  const moveStep = Math.hypot(dx, dy);
+  if (moveStep > 0.004 && cur >= 0 && cur < NS && !busy) {
+    const distFromHead = Math.hypot(mouse.u - trailXY[2], mouse.v - trailXY[3]);
+    if (distFromHead > 0.018 || trailAge[1] < 0.05) {
+      for (let k = 7; k >= 1; k--) {
+        trailXY[k * 2] = trailXY[(k - 1) * 2];
+        trailXY[k * 2 + 1] = trailXY[(k - 1) * 2 + 1];
+        trailAge[k] = trailAge[k - 1] * 0.94;
+      }
+    }
+    trailXY[0] = mouse.u;
+    trailXY[1] = mouse.v;
+    trailAge[0] = Math.min(1, 0.72 + moveStep * 14);
+    if (cur === 0 && moveStep > 0.008) {
+      strokeVel.x = Math.max(-1.4, Math.min(1.4, strokeVel.x + dx * 4.5));
+      strokeVel.y = Math.max(-1.4, Math.min(1.4, strokeVel.y + dy * 4.5));
+      dossier.slashedSnow = true;
+    }
+  }
 
   if (cur === 1 && !busy) {
-    strokeVel.x = Math.max(-1.4, Math.min(1.4, strokeVel.x + dx * 4.2));
-    strokeVel.y = Math.max(-1.0, Math.min(1.0, strokeVel.y + dy * 3.2));
-    if (Math.hypot(dx, dy) > 0.012) dossier.steeredWind = true;
+    strokeVel.x = Math.max(-1.4, Math.min(1.4, strokeVel.x + dx * 4.8));
+    strokeVel.y = Math.max(-1.0, Math.min(1.0, strokeVel.y + dy * 3.8));
+    if (moveStep > 0.012) dossier.steeredWind = true;
   }
 
   if (!ptrDown || busy) return;
@@ -1901,16 +2053,17 @@ function interact(nx, ny, u = 0.5, v = 0.5) {
     return;
   }
   if (cur === 0) {
-    impulseTarget = Math.min(1, impulseTarget + 0.38);
+    snowClick.u = u; snowClick.v = v;
+    impulseTarget = Math.min(1, impulseTarget + 0.55);
     dossier.slashedSnow = true;
-    note('（风雪渐紧，寒雾掠过刀锋。）', 2200);
+    note('（寒锋出鞘，破开风雪。滑动鼠标可挥出墨刃刀风。）', 2400);
     requestRender();
     return;
   }
   if (cur === 1) {
-    impulseTarget = Math.min(1, impulseTarget + 0.38);
+    impulseTarget = Math.min(1, impulseTarget + 0.42);
     dossier.steeredWind = true;
-    note('（指引之风穿草而过，金叶翻飞。）', 2200);
+    note('（指引之风拂过彼岸花海。移动鼠标可弯曲油画笔触。）', 2400);
     requestRender();
     return;
   }
@@ -1921,7 +2074,7 @@ function interact(nx, ny, u = 0.5, v = 0.5) {
     gracePos.tu = u; gracePos.tv = v; gracePos.plantedTarget = 1;
     impulseTarget = Math.min(1, impulseTarget + 0.32);
     dossier.plantedGrace = true;
-    note('（一缕赐福微光随指尖缓缓流转。）', 2400);
+    note('（赐福已锚定——指引光弧正指向远方黄金树。移动鼠标可提灯照亮遗迹。）', 2600);
     requestRender();
     return;
   }
@@ -1958,10 +2111,10 @@ function interact(nx, ny, u = 0.5, v = 0.5) {
   }
   if (cur === CYBER) {
     lastInteractAt = performance.now();
-    ensureCyberVideo(true);
+    cyberPos.u = u; cyberPos.v = v; cyberBreach = 0.01; cyberBreachActive = true;
     impulseTarget = Math.min(1, impulseTarget + 0.42);
     dossier.pulsedCyber = true;
-    note('（Relic 生物芯片泛起一瞬微弱故障波纹。全息锦鲤仍在雨夜游动。）', 2600);
+    note('（黑墙侵入波扫过荒坂塔与夜之城。移动光标可用 Kiroshi 义眼透视线框。）', 2800);
     requestRender();
     return;
   }
@@ -2061,16 +2214,16 @@ function tickObserver() {
   const ss = String(secs % 60).padStart(2, '0');
 
   const badges = [
-    ['2.5D 风雪', dossier.slashedSnow],
-    ['引动长风', dossier.steeredWind],
-    ['升起赐福', dossier.plantedGrace],
+    ['墨刃割雪', dossier.slashedSnow],
+    ['拂风弯画', dossier.steeredWind],
+    ['赐福指引', dossier.plantedGrace],
     ['撕开纯白灵界', dossier.purifiedHouse],
     ['烧穿暗界', dossier.toggledLamp],
     ['暗界手稿 ' + dossier.manuscripts.size + '/3', dossier.manuscripts.size > 0],
     ['环绕黑洞', dossier.orbitedHole],
     ['灵视现血月', dossier.clearedBlood],
     ['3D Odradek 扫描', dossier.scannedStrand],
-    ['Relic 脉冲', dossier.pulsedCyber],
+    ['黑墙侵入', dossier.pulsedCyber],
     ['送落双日', dossier.setSuns]
   ];
 
