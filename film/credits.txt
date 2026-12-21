@@ -16,8 +16,8 @@ blood.webp + blood_moon.webp   Bloodborne（血源诅咒）— © Sony Interacti
 (+ blood_d.webp)               双世界灵视（Insight）揭示：雅南灰雾街巷 ↔ 撕开天幕现出苍白血月
 strand.webp (+ strand_d.webp)  Death Stranding Director's Cut（死亡搁浅）— © Kojima Productions / Sony Interactive Entertainment
                                冰岛苔原山脊实景 + 倒悬虹、脐带细丝、时间雨与真 3D 深度图驱动 Odradek 地形等高线声纳
-cyber.mp4 + cyber.webp         Cyberpunk 2077（赛博朋克 2077）— © CD PROJEKT RED
-                               日本街全息锦鲤 & 红灯笼无缝循环 Cinemagraph 实时视频纹理 + 霓虹斜雨与 Relic 脉冲
+cyber.webp (+ cyber_d.webp)    Cyberpunk 2077（赛博朋克 2077）— © CD PROJEKT RED
+                               4K V 坐 Quadra 眺望荒坂塔/Kiroshi 夜之城 + Kiroshi 义眼建筑线框扫描与黑墙侵入波
 
 「视界」黑洞为程序实时绘制（史瓦西测地线光线弯曲），致敬《星际穿越》（© Paramount / Warner Bros.）。
 「双星落」为程序实时绘制，致敬《星球大战》（© Lucasfilm）中塔图因的双日落。
