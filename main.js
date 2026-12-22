@@ -771,22 +771,35 @@ vec3 sBond(vec2 uv){
   c+=vec3(1.,.97,.9)*burst*1.35;
   c+=vec3(1.)*star*flash*.85;
 
-  // 枪响碎镜：子弹击穿画面，玻璃自中心放射碎裂 + 同心应力环，碎片折射底层枪管影像
+  // 枪响碎玻璃：子弹击穿画面，不规则碎片网格各自折射底层枪管影像，棱线高光 + 中心冲击白晕
   float crackAmt=wash;
   float cr=length(p);
-  float ca=atan(p.y,p.x);
-  float jag=fbm3(vec2(ca*3.2,cr*9.))*.5;
-  float sector=fract(ca/6.2831853*12.+.5);
-  float crackLine=smoothstep(.05,0.,abs(sector-.5)-jag*.025)*smoothstep(.015,.10,cr);
-  float stressRing=smoothstep(.035,0.,abs(fract(cr*7.-jag*.35)-.5))*smoothstep(.05,.22,cr);
-  float crack=clamp(crackLine*.9+stressRing*.32,0.,1.)*crackAmt;
-  vec2 refr=normalize(p+1e-4)*crack*.013;
-  vec3 refrC=coverSharpUV(tv,clamp(du+refr,.002,.998),z,.46);
-  c=mix(c,refrC,crack*.55);
-  c+=vec3(.92,.96,1.)*crackLine*crackAmt*.55;
-  // 一道猩红血痕沿主竖裂纹缓缓垂落
-  float bloodTrace=smoothstep(.006,0.,abs(p.x+sin(p.y*9.)*.004))*smoothstep(.02,.12,cr)*smoothstep(.55,.05,cr);
-  c=mix(c,vec3(.55,.02,.03),bloodTrace*smoothstep(0.,.5,wash)*.85);
+  float warp=fbm3(p*7.)*.6;
+  float sa=atan(p.y,p.x)/6.2831853*14. + warp*.4;
+  float ring=cr*5.5 + warp*.5;
+  vec2 cell=vec2(sa,ring);
+  vec2 cid=floor(cell);
+  vec2 cf=fract(cell);
+  float edgeX=smoothstep(.0,.07,min(cf.x,1.-cf.x));
+  float edgeY=smoothstep(.0,.07,min(cf.y,1.-cf.y));
+  float crackEdge=1.-min(edgeX,edgeY);
+  float shardMask=smoothstep(.015,.12,cr)*crackAmt;
+  vec2 shardOff=(h2(cid)-.5)*.022*crackAmt*smoothstep(.0,.10,cr);
+  vec3 refrC=coverSharpUV(tv,clamp(du+shardOff,.002,.998),z,.46);
+  c=mix(c,refrC,shardMask*.62);
+  c+=vec3(.95,.97,1.)*crackEdge*shardMask*.7;
+  c+=vec3(1.)*exp(-cr*cr*46.)*crackAmt*.5;
+  // 逼真血痕：自冲击点沿重力垂落，主干粗细不均、边缘湿润高光、前沿伴生血珠
+  float flow=smoothstep(.0,.6,wash);
+  float down=1.-smoothstep(-.12,-.02,p.y);
+  float bx=p.x + sin(p.y*7.)*.006 + (fbm3(vec2(p.y*12.,3.))-.5)*.012;
+  float width=.004+.006*fbm3(vec2(p.y*20.,7.));
+  float trunk=smoothstep(width,width*.3,abs(bx))*smoothstep(.02,.10,cr)*smoothstep(.62,.12,cr)*down;
+  float drip=exp(-pow((cr-.34)*16.,2.))*smoothstep(.012,0.,abs(bx))*down;
+  vec3 bloodCol=vec3(.40,.012,.018);
+  c=mix(c,bloodCol,trunk*flow*.92);
+  c+=vec3(.72,.14,.10)*pow(trunk,3.)*flow*.30;
+  c=mix(c,bloodCol*.85,drip*flow*.85);
   // 子弹时间 noir：高对比去饱和 + 重暗角 + 胶片颗粒
   float noir=crackAmt*.55;
   c=mix(c,vec3(luma(c))*vec3(1.,.98,.94),noir*.5);
@@ -866,19 +879,19 @@ vec3 sStrand(vec2 uv){
   float tSpec=clamp((rbR-.47)/.085,0.,1.);
   vec3 specCol=mix(vec3(.34,.68,.84),vec3(.82,.74,.46),smoothstep(0.,.5,tSpec));
   specCol=mix(specCol,vec3(.64,.42,.60),smoothstep(.5,1.,tSpec));
-  c+=specCol*rbBand*(.20+.05*sin(T*.4))*(1.+scanRev*1.5);
+  c+=specCol*rbBand*(.32+.07*sin(T*.4))*(1.+scanRev*2.6);
 
-  // 远谷上方垂落的五道黑色脐带细丝（仅出现在远山雾景后，不压过前景山姆）
-  float strandOcc=smoothstep(.65,.22,d);
-  for(int i=0;i<5;i++){
+  // 远天雾海后垂落的三道黑色脐带细丝（数量克制、只浮在远景，不压过前景山姆）
+  float strandOcc=smoothstep(.52,.16,d);
+  for(int i=0;i<3;i++){
     float fi=float(i);
-    float sx=.24+fi*.145+sin(fi*3.7)*.035+M.x*.010;
-    float sway=sin(uv.y*5.5-S*.50+fi*2.1)*.006*(1.-uv.y);
+    float sx=.30+fi*.20+sin(fi*3.7)*.03+M.x*.008;
+    float sway=sin(uv.y*5.0-S*.45+fi*2.1)*.005*(1.-uv.y);
     float distX=abs(uv.x-(sx+sway));
-    float baseY=.48+.07*sin(fi*2.6);
-    float topFade=smoothstep(.99,.78,uv.y)*smoothstep(baseY,baseY+.24,uv.y);
-    float strand=smoothstep(.0014+px,.0004,distX)*topFade*strandOcc;
-    c=mix(c,vec3(.02,.03,.035),strand*.68);
+    float baseY=.62+.05*sin(fi*2.6);
+    float topFade=smoothstep(.99,.82,uv.y)*smoothstep(baseY,baseY+.20,uv.y);
+    float strand=smoothstep(.0012+px,.0003,distX)*topFade*strandOcc;
+    c=mix(c,vec3(.02,.03,.035),strand*.42);
   }
 
   // Odradek 真 3D 地形声纳扫描波：按真实深度图 Z 值沿山脊、河谷与远山立体展开等高线！
@@ -898,20 +911,18 @@ vec3 sStrand(vec2 uv){
     c+=scanCol*(ring*.72 + trail*(contour*.88+grid)*terrainMask)*fade;
   }
 
-  // 扫描彩蛋：声纳扫过后 BT（搁浅体）自远雾中显形，油膜虹彩边缘与垂落脐带
-  float btOcc=smoothstep(.55,.15,d);
-  for(int i=0;i<4;i++){
+  // 扫描彩蛋：声纳扫过后，远方雾海中浮现黑色 BT 剪影（小而远，一条脐带垂向远天）
+  float btOcc=smoothstep(.48,.12,d);
+  for(int i=0;i<3;i++){
     float fi=float(i);
-    vec2 bp=vec2(.20+fi*.19+sin(fi*4.1)*.03, .50+.06*sin(fi*2.3)+.015*sin(T*.6+fi*1.7));
-    vec2 q=(uv-bp)*vec2(asp,1.);
-    float body=exp(-pow(length(q*vec2(1.,1.7)),2.)*90.);
-    float head=exp(-pow(length((q-vec2(0.,.045))*vec2(1.,1.2)),2.)*260.);
-    float bt=clamp(body*.7+head,0.,1.)*btOcc*scanRev;
-    float sheen=exp(-pow((length(q*vec2(1.,1.7))-.10)*22.,2.))*btOcc*scanRev;
-    c=mix(c,vec3(.02,.025,.03),bt*.8);
-    c+=mix(vec3(.30,.55,.70),vec3(.60,.40,.65),fi*.3)*sheen*.18;
-    float cord=smoothstep(.0016,0.,abs(q.x+sin(q.y*8.+T*.5+fi)*.004))*smoothstep(.05,.30,q.y)*btOcc*scanRev;
-    c=mix(c,vec3(.03,.03,.04),cord*.5);
+    vec2 bp=vec2(.30+fi*.20+sin(fi*4.1)*.02, .66+.045*sin(fi*2.3)+.010*sin(T*.5+fi*1.7));
+    vec2 q=(uv-bp)*vec2(asp,1.)*1.7;
+    float body=exp(-pow(length(q*vec2(1.,1.8)),2.)*120.);
+    float head=exp(-pow(length((q-vec2(0.,.030))*vec2(1.,1.1)),2.)*300.);
+    float bt=clamp(body*.75+head,0.,1.)*btOcc*scanRev;
+    c=mix(c,vec3(.012,.015,.020),bt*.88);
+    float cord=smoothstep(.0011,0.,abs(q.x+sin(q.y*6.+T*.4+fi)*.003))*smoothstep(.03,.34,q.y)*btOcc*scanRev;
+    c=mix(c,vec3(.02,.022,.028),cord*.4);
   }
 
   // 细腻斜向时间雨（Timefall）
@@ -965,19 +976,25 @@ vec3 sCyber(vec2 uv){
   c=mix(c, kiroshiCol, kLens*.72);
   c+=vec3(.18,.95,1.)*(kRing*.52 + kCross);
 
-  // 扫描彩蛋：边缘行者 —— 露西与大卫，只有 Kiroshi 义眼扫过左上露台才显形
-  vec2 eggUV=vec2(.22,.62);
-  float eggRev=exp(-pow(length((TR[0]-eggUV)*vec2(asp,1.))*5.5,2.));
-  if(eggRev>.01){
+  // 扫描彩蛋：边缘行者 —— 露西与大卫站在露台栏杆后，义眼扫过即显形（实色剪影 + 霓虹描边 + 常驻微光提示）
+  vec2 eggUV=vec2(.50,.40);
+  float eggNear=exp(-pow(length((TR[0]-eggUV)*vec2(asp,1.))*3.0,2.));
+  float eggRev=clamp(.18+eggNear,0.,1.);
+  if(eggRev>.02){
     vec2 ep=(uv-eggUV)*vec2(asp,1.);
-    vec2 dq=ep-vec2(-.022,-.010);
-    float david=clamp(exp(-pow(length(dq*vec2(1.6,1.)),2.)*140.)+exp(-pow(length((dq-vec2(0.,.030))*vec2(1.,1.1)),2.)*420.),0.,1.);
-    vec2 lq=ep-vec2(.022,-.008);
-    float lucy=clamp(exp(-pow(length(lq*vec2(1.7,1.)),2.)*150.)+exp(-pow(length((lq-vec2(0.,.032))*vec2(1.,1.1)),2.)*400.),0.,1.);
-    float hair=exp(-pow(length((lq-vec2(0.,.038))*vec2(1.3,1.)),2.)*300.);
-    vec3 fig=vec3(.85,.68,.18)*david*.9+vec3(.78,.80,.86)*lucy*.85+vec3(.95,.96,1.)*hair*.9;
-    c=mix(c,fig,eggRev*clamp(david+lucy,0.,1.)*.9);
-    c+=vec3(.30,.90,1.)*exp(-pow(length(ep*vec2(1.,1.3)),2.)*60.)*eggRev*.12;
+    vec2 dq=ep-vec2(-.055,-.015);
+    float david=clamp(exp(-pow(length(dq*vec2(1.1,1.)),2.)*70.)*.9+exp(-pow(length((dq-vec2(0.,.075))*vec2(1.,1.)),2.)*220.),0.,1.);
+    vec2 lq=ep-vec2(.055,-.012);
+    float lucy=clamp(exp(-pow(length(lq*vec2(1.15,1.)),2.)*74.)*.9+exp(-pow(length((lq-vec2(0.,.078))*vec2(1.,1.)),2.)*210.),0.,1.);
+    float hair=exp(-pow(length((lq-vec2(0.,.088))*vec2(1.4,1.)),2.)*150.);
+    vec3 fig=mix(vec3(0.),vec3(.92,.74,.16),david);
+    fig=mix(fig,vec3(.80,.83,.90),lucy);
+    fig=mix(fig,vec3(.97,.98,1.),hair*.9);
+    float figM=clamp(david+lucy+hair*.5,0.,1.);
+    c=mix(c,fig,eggRev*figM*.92);
+    float rimD=exp(-pow((length(dq*vec2(1.1,1.))-.13)*22.,2.));
+    float rimL=exp(-pow((length(lq*vec2(1.15,1.))-.13)*22.,2.));
+    c+=vec3(.25,.9,1.)*(rimD+rimL)*eggRev*.35;
   }
 
   // 2) 点击触发「往日之影 · 黑墙（Blackwall）猩红侵入波」：沿 2.5D 深度扫过全城，瞬间化作黑曜石与猩红数据线框！
@@ -1061,15 +1078,14 @@ vec3 sP5r(vec2 uv){
 }
 void main(){ gl_FragColor=vec4(sP5r(gl_FragCoord.xy/R),1.); }
 `,
-`/* 11 双星落（星球大战 · 塔图因）：官方剧照高清化 + 卢克独立透明分层视差 + 双日西沉星夜（真实卢克背影/圆顶农庄/湿气冷凝机） */
+`/* 11 双星落（星球大战 · 塔图因）：官方剧照高清化 + 真人卢克背影烘焙 + 轻深度视差 + 双日西沉星夜（真实卢克背影/圆顶农庄/湿气冷凝机） */
 vec3 sDune(vec2 uv){
   float asp=R.x/R.y;
   float dusk=clamp(G,0.,1.);
   float z=1.0+.012*(.5+.5*sin(T*.03));
   float narrow=clamp((1.6-asp)/1.1,0.,1.);
   vec2 pan=vec2(.02+.10*narrow,0.);
-  vec2 base=coverUV(AS,uv,z,pan);
-  vec2 du=depthUV(AS,uv,z,pan,.012);
+  vec2 du=depthUV(AS,uv,z,pan,.007);
   float d=texture2D(td,du).r;
   float skyM=smoothstep(.525,.543,du.y)*(1.-smoothstep(.34,.48,d));
 
@@ -1108,12 +1124,6 @@ vec3 sDune(vec2 uv){
 
   vec3 groundC=c*mix(vec3(1.),vec3(.36,.38,.52),dusk);
   c=mix(groundC,skyC,skyM);
-
-  // 卢克使用独立透明层，以中景深度整体移动，轮廓不随背景深度图拉伸
-  vec2 lu=clamp(base+M*.0012,.002,.998);
-  vec4 luke=texture2D(tv2,lu);
-  vec3 lukeC=luke.rgb*mix(vec3(1.),vec3(.36,.38,.52),dusk);
-  c=mix(c,lukeC,luke.a);
 
   float lampOn=smoothstep(.40,.85,dusk)*(.88+.12*sin(T*1.3));
   float door=exp(-pow(length((du-vec2(.163,.391))*vec2(AS,1.)),2.)*2400.)*1.1
@@ -1458,7 +1468,7 @@ vec3 trBarrel(vec2 uv,float p){
   float dist=length(q);
   float ang=atan(q.y,q.x);
 
-  float rad=mix(.015,2.35*max(asp,1.),pow(e,1.55));
+  float rad=mix(.015,2.35*max(asp,1.),pow(e,2.3));
   float aa=2.2/R.y;
   float inAp=smoothstep(rad+aa,rad-aa,dist);
 
@@ -1482,7 +1492,7 @@ vec3 trBarrel(vec2 uv,float p){
   float innerShade=smoothstep(rad,rad+.16,dist);
   steel*=.35+.65*innerShade;
 
-  float barrelIn=smoothstep(0.,.14,p);
+  float barrelIn=smoothstep(0.,.22,p);
   vec3 col=mix(colA,steel,barrelIn*(1.-inAp));
   col=mix(col,colB,inAp);
   // 膛线随展开收尾时整体微暗角收束注意力
@@ -1761,12 +1771,11 @@ const IMGS = [
   'film/tatooine.webp',
   'film/tatooine_d.webp',
   'film/joker.webp',
-  'film/endurance.webp',
-  'film/tatooine_luke.webp'
+  'film/endurance.webp'
 ];
 const DEPTH_START = 10;
 const SCENE_TEX = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 6: 5, 7: 20, 8: 6, 9: 7, 10: 10, 11: 23 };
-const SCENE_TEX2 = { 4: 8, 5: 26, 7: 21, 11: 27 };
+const SCENE_TEX2 = { 4: 8, 5: 26, 7: 21 };
 const SCENE_DEPTH = { 0: 11, 1: 12, 2: 13, 3: 14, 4: 15, 6: 16, 7: 22, 8: 17, 9: 18, 10: 19, 11: 24 };
 const aspects = [
   16 / 9, 1600 / 680, 16 / 9, 16 / 9, 16 / 9, 1.6, 16 / 9, 16 / 9,
@@ -1775,7 +1784,7 @@ const aspects = [
   16 / 9, 16 / 9, 16 / 9,
   16 / 9, 16 / 9,
   1900 / 300,
-  1, 16 / 9
+  1
 ];
 let ok = !!gl, progs = [], trans = null, fbos = [null, null], imgTex = [], imgEls = [];
 
@@ -1859,7 +1868,7 @@ IMGS.forEach((src, i) => {
   const im = new Image(); im.decoding = 'async';
   imgEls[i] = im;
   im.onload = () => { uploadImage(i); requestRender(); };
-  im.src = src + '?v=21';
+  im.src = src + '?v=22';
 });
 
 /* ── 尺寸与动态 Retina 超清渲染（DRS） ─── */
@@ -2349,7 +2358,7 @@ addEventListener('pointermove', e => {
   mouse.v = 1 - e.clientY / Math.max(1, innerHeight);
 
   if (cur === CYBER && !busy) {
-    const near = Math.hypot(mouse.u - .22, mouse.v - .62) < .11 && !body.classList.contains('zen');
+    const near = Math.hypot(mouse.u - .50, mouse.v - .40) < .16 && !body.classList.contains('zen');
     cyberEggEl.classList.toggle('on', near);
   }
 

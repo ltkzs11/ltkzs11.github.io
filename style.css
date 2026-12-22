@@ -163,16 +163,16 @@ body.intro .count,body.s12 .count,body.intro .hint,body.s12 .hint,body.busy .hin
 /* ── 心灵杀手转场标题卡：Remedy 式纯白巨字砸屏（第 5 幕 灯） ───────────────────────── */
 .aw{position:fixed;inset:0;z-index:13;pointer-events:none;opacity:0;visibility:hidden;background:#000}
 .aw b{position:absolute;left:0;right:0;text-align:center;
-  font:900 clamp(56px,17vw,280px)/.9 "Arial Black","Impact","Helvetica Neue",sans-serif;
-  color:#fff;letter-spacing:.04em;white-space:nowrap}
-.aw .aw-top{bottom:calc(50% + 2vh)}
-.aw .aw-bot{top:calc(50% + 2vh)}
+  font:900 clamp(64px,22vw,400px)/.82 "Arial Narrow","Impact","Helvetica Neue",sans-serif;
+  color:#fff;letter-spacing:.16em;white-space:nowrap}
+.aw .aw-top{bottom:calc(50% + 1vh)}
+.aw .aw-bot{top:calc(50% + 1vh)}
 .aw.go{visibility:visible;animation:awDim 2.65s both}
 .aw.go .aw-top{animation:awTop 2.65s both}
 .aw.go .aw-bot{animation:awBot 2.65s both}
 @keyframes awDim{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
-@keyframes awTop{0%{opacity:0;transform:translateY(-6vh)}16%{opacity:1;transform:none}74%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-2vh)}}
-@keyframes awBot{0%{opacity:0;transform:translateY(6vh)}20%{opacity:1;transform:none}74%{opacity:1;transform:none}100%{opacity:0;transform:translateY(2vh)}}
+@keyframes awTop{0%{opacity:0;transform:translateY(-6vh) scaleX(.82) scaleY(1.55)}16%{opacity:1;transform:translateY(0) scaleX(.82) scaleY(1.55)}74%{opacity:1;transform:translateY(0) scaleX(.82) scaleY(1.55)}100%{opacity:0;transform:translateY(-2vh) scaleX(.82) scaleY(1.55)}}
+@keyframes awBot{0%{opacity:0;transform:translateY(6vh) scaleX(.82) scaleY(1.55)}20%{opacity:1;transform:translateY(0) scaleX(.82) scaleY(1.55)}74%{opacity:1;transform:translateY(0) scaleX(.82) scaleY(1.55)}100%{opacity:0;transform:translateY(2vh) scaleX(.82) scaleY(1.55)}}
 
 /* ── 总攻击终幕标题卡（第 10 幕 P5R） ───────────────────────── */
 .ao{position:fixed;left:50%;top:46%;z-index:13;transform:translate(-50%,-50%) scale(1.06);pointer-events:none;
@@ -189,8 +189,8 @@ body.intro .count,body.s12 .count,body.intro .hint,body.s12 .hint,body.busy .hin
 .ao.off{opacity:0;transform:translate(-50%,-50%) scale(1.06)}
 
 /* ── 夜之城扫描彩蛋：无名小卒还是名扬天下（第 10 幕 Cyberpunk） ───────────────────────── */
-.cyber-egg{position:fixed;left:22%;top:30%;z-index:12;transform:translate(-50%,-50%);pointer-events:none;
-  text-align:center;font:400 clamp(13px,1.5vw,19px)/1.55 var(--song);letter-spacing:.2em;
+.cyber-egg{position:fixed;left:50%;top:65%;z-index:12;transform:translate(-50%,-50%);pointer-events:none;
+  white-space:nowrap;text-align:center;font:italic 400 clamp(15px,1.9vw,24px)/1.4 var(--latin),var(--song);letter-spacing:.18em;
   color:#8df4ff;text-shadow:0 0 12px rgba(45,225,255,.85),0 0 34px rgba(255,45,120,.45);
   opacity:0;transition:opacity .45s var(--ease)}
 .cyber-egg.on{opacity:1;animation:eggFlicker 2.4s steps(1) infinite}
