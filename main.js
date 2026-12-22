@@ -21,7 +21,7 @@ const CAPS = [
   ['太古屋', '控制', 'The Oldest House is bigger on the inside.', '长按画面 · 撕开纯白灵界与倒悬金字塔'],
   ['灯', '心灵杀手 2', "It's not a lake. It's an ocean.", '拉右侧灯绳 · 关灯用手电烧穿暗界寻字'],
   ['视 界', '星际穿越', 'Beyond the event horizon.', '拖拽画面 · 环绕黑洞轨道'],
-  ['枪 口', '007 · 詹姆斯·邦德', 'Bond. James Bond.', '点击开枪 · 红幕落下'],
+  ['枪 口', '007 · 詹姆斯·邦德', 'Bond. James Bond.', '点击开枪 · 击穿画面'],
   ['血 月', '血源诅咒', 'Seek the Paleblood to transcend the hunt.', '拖拽或点击 · 提升灵视揭开苍白血月'],
   ['倒悬虹', '死亡搁浅', 'Tomorrow is in your hands.', '点击发射 Odradek 3D 地形等高线扫描'],
   ['夜之城', '赛博朋克 2077', 'Wake the f*** up, Samurai.', '移动 Kiroshi 义眼扫描 · 点击触发黑墙侵入'],
@@ -446,6 +446,32 @@ vec3 hedNorm(vec3 p,float r,float ax,float ay){
     sdHedronScene(rot3H(p+e.yyx,ax,ay),r)-c
   ));
 }
+// 海伦德神圣几何：放射圣光 + 三层旋转六芒圣环 + 超立方体（tesseract）施莱格尔投影
+vec3 sacredHalo(vec2 p,float pur){
+  vec2 q=p-vec2(0.,.02);
+  float r=length(q);
+  float a=atan(q.y,q.x);
+  vec3 g=vec3(0.);
+  float rays=pow(.5+.5*sin(a*18.+T*.35),8.)*exp(-r*3.4);
+  g+=vec3(1.,.90,.62)*rays*.26*pur;
+  for(int i=0;i<3;i++){
+    float fi=float(i);
+    float rr=.10+fi*.075;
+    vec2 hq=rot(q,T*(.12+fi*.05)*(mod(fi,2.)<.5?1.:-1.));
+    float hex=max(abs(hq.x)*.866+abs(hq.y)*.5,abs(hq.y));
+    g+=vec3(1.,.86,.50)*exp(-abs(hex-rr)*52.)*(.22-fi*.05)*pur;
+  }
+  vec2 tq=rot(q,T*.2);
+  float outer=max(abs(tq.x)*.866+abs(tq.y)*.5,abs(tq.y));
+  vec2 iq=rot(q,-T*.26+.5);
+  float inner=max(abs(iq.x)*.866+abs(iq.y)*.5,abs(iq.y));
+  float oE=exp(-abs(outer-.16)*70.);
+  float iE=exp(-abs(inner-.085)*70.);
+  float spoke=exp(-abs(fract(a/6.2831853*6.+.5)-.5)*90.)*smoothstep(.085,.16,r)*smoothstep(.17,.15,r);
+  g+=vec3(.98,.92,.66)*(oE*.5+iE*.5+spoke*.3)*pur;
+  g+=vec3(1.,.96,.82)*exp(-r*r*90.)*.5*pur;
+  return g;
+}
 vec3 sHouse(vec2 uv){
   float asp=R.x/R.y;
   vec2 p=(uv-.5)*vec2(asp,1.);
@@ -502,11 +528,12 @@ vec3 sHouse(vec2 uv){
       vec3 n=hedNorm(pos,rad,ax,ay);
       float fres=pow(1.-max(dot(n,-rd),0.),2.3);
       float sp=pow(max(dot(reflect(rd,n),normalize(vec3(.5,.8,1.))),0.),36.);
-      vec3 crystal=mix(vec3(.14,.18,.24),vec3(.92,.96,1.),fres*.85)+vec3(1.,.86,.52)*fres*.65+vec3(1.,.98,.92)*sp*1.1;
+      vec3 crystal=mix(vec3(.14,.18,.24),vec3(.92,.96,1.),fres*.85)+vec3(1.,.86,.52)*fres*.65+vec3(1.,.98,.92)*sp*1.1+vec3(1.,.92,.62)*pow(max(dot(n,-rd),0.),3.)*.28;
       float aa=smoothstep(.0055,.0008,minD);
       col=mix(col, crystal, clamp(pur*1.15,0.,1.)*aa*.82);
     }
     col+=mix(vec3(.96,.78,.40),vec3(.58,.84,1.),.32)*min(ringGlow,.85);
+    col+=sacredHalo(p,pur);
     float hEdge=exp(-abs(hexField-shieldRad)*48.)*1.2;
     col+=mix(vec3(1.,.84,.48),vec3(.92,.24,.16),.35)*hEdge*pur;
   }
@@ -630,7 +657,7 @@ vec3 sHole(vec2 uv){
   vec2 pr=rot(p,-.16 + clamp(I.x*.05,-.12,.12));
   float yaw=.52+sin(T*.042)*.08+M.x*.06+I.x;
   float pit=clamp(.16+M.y*.04+I.y,-.48,.58);
-  float dist=asp<1.?26.5:20.2;
+  float dist=asp<1.?31.5:24.0;
   vec3 ro=vec3(sin(yaw)*cos(pit),sin(pit),-cos(yaw)*cos(pit))*dist;
   vec3 fw=normalize(-ro);
   vec3 rt=normalize(cross(vec3(0,1,0),fw)), up=cross(fw,rt);
@@ -707,37 +734,23 @@ vec3 sHole(vec2 uv){
   float flare=exp(-abs(pr.y)*20.)*exp(-abs(pr.x+.18)*2.5)*(.12+U*.06);
   col+=vec3(1.,.70,.38)*flare;
 
-  // 远航者：一艘原创的纺锤形长舰，侧光勾出轮廓，尾焰拖出一道淡光，在远处缓慢掠过
-  vec2 ec=vec2(asp<1.?.12:.45,asp<1.?.34:.27);
-  ec+=vec2(sin(T*.06)*.006,cos(T*.045)*.003);
-  float sz=asp<1.?.75:1.;
-  vec2 eq=rot(pr-ec,-.16)/sz;                    // x 沿舰体，船头朝右
-  float pxs=1.5/R.y/sz;
-  float hull=length(eq*vec2(1.,5.2))-.052;          // 纺锤主体
-  float bridge=length((eq-vec2(.018,.006))*vec2(1.6,6.))-.022;   // 舰桥隆起
-  vec2 fq=eq-vec2(-.038,0.); fq.y=abs(fq.y);
-  float fin=max(max(-fq.x-.012,fq.x-.006),fq.y-.024+fq.x*.9);  // 尾部斜鳍
-  float bay=max(abs(eq.x+.004)-.012,abs(eq.y)-.0035);           // 中段舱环
-  float sd=min(min(hull,bridge),min(fin,bay-.0015));
-  float shape=1.-smoothstep(-pxs,pxs,sd);
-  float rimL=1.-smoothstep(0.,pxs*2.5,abs(sd+pxs*1.2));
-  float lit=smoothstep(-.01,.012,eq.y+eq.x*.08);             // 上沿受吸积盘照亮
-  vec3 shipC=vec3(.05,.055,.065)+vec3(.55,.6,.66)*lit*.35;
-  col=mix(col,shipC,shape*.96);
-  col+=vec3(1.,.82,.55)*rimL*lit*.55*shape;
-  float win=step(abs(eq.y-.0035),.0012)*step(abs(fract(eq.x*140.)-.5),.18)*step(abs(eq.x-.004),.03);
-  col+=vec3(.75,.85,1.)*win*shape*.5;
-  vec2 tq=eq-vec2(-.056,0.);
-  float flame=exp(-length(tq*vec2(1.,3.))*90.);
-  float trail=exp(-abs(tq.y)*700.)*smoothstep(0.,-.3,tq.x)*exp(tq.x*7.)*(1.-shape);
-  col+=vec3(.45,.65,1.)*(flame*1.4+trail*.18);
+  // 永恒号官方画面：保留十二舱段与中央飞船的真实结构，只作缓慢漂移
+  vec2 ec=vec2(asp<1.?.115:.47,asp<1.?.35:.28);
+  ec+=vec2(sin(T*.07)*.004,cos(T*.05)*.003);
+  vec2 eq=rot(pr-ec,-.20+sin(T*.045)*.018);
+  float er=asp<1.?.050:.066;
+  vec2 euv=eq/(er*2.)+.5;
+  vec4 ship=texture2D(tv2,clamp(euv,.001,.999));
+  float shipMask=ship.a*step(0.,euv.x)*step(euv.x,1.)*step(0.,euv.y)*step(euv.y,1.);
 
-  col=aces(col*.60);
-  return pow(col,vec3(.4545));
+  col=pow(aces(col*.60),vec3(.4545));
+  vec3 shipC=pow(aces(ship.rgb*1.22),vec3(.82));
+  col=mix(col,shipC,shipMask*.96);
+  return col;
 }
 void main(){ gl_FragColor=vec4(sHole(gl_FragCoord.xy/R),1.); }
 `,
-`/* 6 枪口（007 · 詹姆斯·邦德）：经典枪管白圈剪影缓慢推近 + 点击枪响白闪，红色丝绒幕布落下 */
+`/* 6 枪口（007 · 詹姆斯·邦德）：经典枪管白圈剪影缓慢推近 + 点击枪响白闪，子弹击穿画面碎镜与 noir 子弹时间 */
 vec3 sBond(vec2 uv){
   float asp=R.x/R.y;
   vec2 p=(uv-.5)*vec2(asp,1.);
@@ -758,22 +771,27 @@ vec3 sBond(vec2 uv){
   c+=vec3(1.,.97,.9)*burst*1.35;
   c+=vec3(1.)*star*flash*.85;
 
-  // 血色帷幕自天幕垂落：红幕底边随 G 缓缓降下，边缘带撕裂状滴痕
-  // 红色丝绒幕布自上而下落下：竖向褶皱、明暗起伏、底边一道受光的金色流苏
-  float drop=1.-smoothstep(.0,1.,wash);             // 1=收起在画面上方，0=完全落下
-  float sway=sin(uv.x*3.1+T*.6)*.012*wash;
-  float hem=drop*1.06-.03+sway+sin(uv.x*26.)*.004;  // 幕布底边高度
-  float pleat=uv.x*asp*11.+sin(uv.y*2.+uv.x*4.)*.35;
-  float fold=.5+.5*cos(pleat*6.2831);
-  float fold2=.5+.5*cos(pleat*6.2831*2.3+1.3);
-  vec3 vel=vec3(.42,.02,.035)*(.35+.85*pow(fold,1.6))+vec3(.18,.01,.015)*fold2*.4;
-  vel*=.75+.25*smoothstep(0.,.6,uv.y);
-  vel+=vec3(.9,.25,.2)*pow(fold,14.)*.18;          // 褶峰高光
-  float onCurtain=smoothstep(hem-.004,hem+.004,uv.y);
-  c=mix(c,vel,onCurtain);
-  float fringe=exp(-pow((uv.y-hem-.012)/.009,2.))*(.6+.4*step(.5,fract(uv.x*asp*90.)));
-  c=mix(c,vec3(.78,.55,.22)*(.6+.6*fold),fringe*step(.001,wash)*.85);
-  c*=1.-.45*exp(-pow((uv.y-hem+.02)/.03,2.))*(1.-onCurtain)*step(.001,wash);   // 幕布在画面上的投影
+  // 枪响碎镜：子弹击穿画面，玻璃自中心放射碎裂 + 同心应力环，碎片折射底层枪管影像
+  float crackAmt=wash;
+  float cr=length(p);
+  float ca=atan(p.y,p.x);
+  float jag=fbm3(vec2(ca*3.2,cr*9.))*.5;
+  float sector=fract(ca/6.2831853*12.+.5);
+  float crackLine=smoothstep(.05,0.,abs(sector-.5)-jag*.025)*smoothstep(.015,.10,cr);
+  float stressRing=smoothstep(.035,0.,abs(fract(cr*7.-jag*.35)-.5))*smoothstep(.05,.22,cr);
+  float crack=clamp(crackLine*.9+stressRing*.32,0.,1.)*crackAmt;
+  vec2 refr=normalize(p+1e-4)*crack*.013;
+  vec3 refrC=coverSharpUV(tv,clamp(du+refr,.002,.998),z,.46);
+  c=mix(c,refrC,crack*.55);
+  c+=vec3(.92,.96,1.)*crackLine*crackAmt*.55;
+  // 一道猩红血痕沿主竖裂纹缓缓垂落
+  float bloodTrace=smoothstep(.006,0.,abs(p.x+sin(p.y*9.)*.004))*smoothstep(.02,.12,cr)*smoothstep(.55,.05,cr);
+  c=mix(c,vec3(.55,.02,.03),bloodTrace*smoothstep(0.,.5,wash)*.85);
+  // 子弹时间 noir：高对比去饱和 + 重暗角 + 胶片颗粒
+  float noir=crackAmt*.55;
+  c=mix(c,vec3(luma(c))*vec3(1.,.98,.94),noir*.5);
+  c*=1.-.32*crackAmt*pow(length(p*vec2(.8,1.)),2.);
+  c+=(h1(uv*R+T*60.)-.5)*.045*crackAmt;
 
   c*=1.-.20*pow(length(p*vec2(.80,1.)),2.);
   return aces(c*1.04);
@@ -833,6 +851,7 @@ vec3 sStrand(vec2 uv){
   float px=1.5/R.y;
   vec2 p=(uv-.5)*vec2(asp,1.);
   float scan=G;
+  float scanRev=smoothstep(.05,.6,scan)*smoothstep(1.68,1.1,scan);
   float z=1.06+.024*(.5+.5*sin(T*.030));
   vec2 focus=vec2(asp<.85?-.08:0.,0.);
   vec2 du=depthUV(AS,uv,z,focus,.022);
@@ -847,7 +866,7 @@ vec3 sStrand(vec2 uv){
   float tSpec=clamp((rbR-.47)/.085,0.,1.);
   vec3 specCol=mix(vec3(.34,.68,.84),vec3(.82,.74,.46),smoothstep(0.,.5,tSpec));
   specCol=mix(specCol,vec3(.64,.42,.60),smoothstep(.5,1.,tSpec));
-  c+=specCol*rbBand*(.20+.05*sin(T*.4));
+  c+=specCol*rbBand*(.20+.05*sin(T*.4))*(1.+scanRev*1.5);
 
   // 远谷上方垂落的五道黑色脐带细丝（仅出现在远山雾景后，不压过前景山姆）
   float strandOcc=smoothstep(.65,.22,d);
@@ -877,6 +896,22 @@ vec3 sStrand(vec2 uv){
     float fade=smoothstep(1.68,.92,scan);
     vec3 scanCol=mix(vec3(.24,.88,1.),vec3(1.,.76,.28),smoothstep(.02,.22,scan-sd));
     c+=scanCol*(ring*.72 + trail*(contour*.88+grid)*terrainMask)*fade;
+  }
+
+  // 扫描彩蛋：声纳扫过后 BT（搁浅体）自远雾中显形，油膜虹彩边缘与垂落脐带
+  float btOcc=smoothstep(.55,.15,d);
+  for(int i=0;i<4;i++){
+    float fi=float(i);
+    vec2 bp=vec2(.20+fi*.19+sin(fi*4.1)*.03, .50+.06*sin(fi*2.3)+.015*sin(T*.6+fi*1.7));
+    vec2 q=(uv-bp)*vec2(asp,1.);
+    float body=exp(-pow(length(q*vec2(1.,1.7)),2.)*90.);
+    float head=exp(-pow(length((q-vec2(0.,.045))*vec2(1.,1.2)),2.)*260.);
+    float bt=clamp(body*.7+head,0.,1.)*btOcc*scanRev;
+    float sheen=exp(-pow((length(q*vec2(1.,1.7))-.10)*22.,2.))*btOcc*scanRev;
+    c=mix(c,vec3(.02,.025,.03),bt*.8);
+    c+=mix(vec3(.30,.55,.70),vec3(.60,.40,.65),fi*.3)*sheen*.18;
+    float cord=smoothstep(.0016,0.,abs(q.x+sin(q.y*8.+T*.5+fi)*.004))*smoothstep(.05,.30,q.y)*btOcc*scanRev;
+    c=mix(c,vec3(.03,.03,.04),cord*.5);
   }
 
   // 细腻斜向时间雨（Timefall）
@@ -929,6 +964,21 @@ vec3 sCyber(vec2 uv){
                  +vec3(1.,.18,.52)*pow(edge,2.5)*.65;
   c=mix(c, kiroshiCol, kLens*.72);
   c+=vec3(.18,.95,1.)*(kRing*.52 + kCross);
+
+  // 扫描彩蛋：边缘行者 —— 露西与大卫，只有 Kiroshi 义眼扫过左上露台才显形
+  vec2 eggUV=vec2(.22,.62);
+  float eggRev=exp(-pow(length((TR[0]-eggUV)*vec2(asp,1.))*5.5,2.));
+  if(eggRev>.01){
+    vec2 ep=(uv-eggUV)*vec2(asp,1.);
+    vec2 dq=ep-vec2(-.022,-.010);
+    float david=clamp(exp(-pow(length(dq*vec2(1.6,1.)),2.)*140.)+exp(-pow(length((dq-vec2(0.,.030))*vec2(1.,1.1)),2.)*420.),0.,1.);
+    vec2 lq=ep-vec2(.022,-.008);
+    float lucy=clamp(exp(-pow(length(lq*vec2(1.7,1.)),2.)*150.)+exp(-pow(length((lq-vec2(0.,.032))*vec2(1.,1.1)),2.)*400.),0.,1.);
+    float hair=exp(-pow(length((lq-vec2(0.,.038))*vec2(1.3,1.)),2.)*300.);
+    vec3 fig=vec3(.85,.68,.18)*david*.9+vec3(.78,.80,.86)*lucy*.85+vec3(.95,.96,1.)*hair*.9;
+    c=mix(c,fig,eggRev*clamp(david+lucy,0.,1.)*.9);
+    c+=vec3(.30,.90,1.)*exp(-pow(length(ep*vec2(1.,1.3)),2.)*60.)*eggRev*.12;
+  }
 
   // 2) 点击触发「往日之影 · 黑墙（Blackwall）猩红侵入波」：沿 2.5D 深度扫过全城，瞬间化作黑曜石与猩红数据线框！
   if(breach>.005 && breach<1.75){
@@ -1011,31 +1061,32 @@ vec3 sP5r(vec2 uv){
 }
 void main(){ gl_FragColor=vec4(sP5r(gl_FragCoord.xy/R),1.); }
 `,
-`/* 11 双星落（星球大战 · 塔图因）：官方剧照 2.5D 深度视差 + 双日西沉星夜（真实卢克背影/圆顶农庄/湿气冷凝机） */
+`/* 11 双星落（星球大战 · 塔图因）：官方剧照高清化 + 卢克独立透明分层视差 + 双日西沉星夜（真实卢克背影/圆顶农庄/湿气冷凝机） */
 vec3 sDune(vec2 uv){
   float asp=R.x/R.y;
   float dusk=clamp(G,0.,1.);
   float z=1.0+.012*(.5+.5*sin(T*.03));
   float narrow=clamp((1.6-asp)/1.1,0.,1.);
   vec2 pan=vec2(.02+.10*narrow,0.);
-  vec2 du=depthUV(AS,uv,z,pan,.004);   // 视差压低，人物不再像抠图一样单独漂移
+  vec2 base=coverUV(AS,uv,z,pan);
+  vec2 du=depthUV(AS,uv,z,pan,.012);
   float d=texture2D(td,du).r;
-  float skyM=smoothstep(.59,.61,du.y)*(1.-smoothstep(.34,.48,d));
+  float skyM=smoothstep(.525,.543,du.y)*(1.-smoothstep(.34,.48,d));
 
-  float shim=sin(du.y*140.+T*1.6)*.0007*(1.-dusk)*smoothstep(.60,.45,du.y)*(1.-skyM);
+  float shim=sin(du.y*140.+T*1.6)*.0007*(1.-dusk)*smoothstep(.534,.400,du.y)*(1.-skyM);
   vec3 c=coverSharpUV(tv,clamp(du+vec2(shim,0.),.002,.998),z,.5);
 
   // 天空整体重绘：原双日擦除，改为可西沉的程序双星，暮色转星夜
   float y=du.y;
-  vec3 dayC=mix(vec3(.467,.373,.510),vec3(.620,.408,.451),smoothstep(.60,.80,y));
-  dayC=mix(dayC,vec3(.667,.424,.392),smoothstep(.80,.985,y));
-  vec3 nightC=mix(vec3(.055,.045,.085),vec3(.030,.034,.080),smoothstep(.60,.80,y));
-  nightC=mix(nightC,vec3(.016,.020,.052),smoothstep(.80,.985,y));
+  vec3 dayC=mix(vec3(.467,.373,.510),vec3(.620,.408,.451),smoothstep(.534,.711,y));
+  dayC=mix(dayC,vec3(.667,.424,.392),smoothstep(.711,.876,y));
+  vec3 nightC=mix(vec3(.055,.045,.085),vec3(.030,.034,.080),smoothstep(.534,.711,y));
+  nightC=mix(nightC,vec3(.016,.020,.052),smoothstep(.711,.876,y));
   vec3 skyC=mix(dayC,nightC,dusk)*mix(.86,1.,smoothstep(0.,.5,du.x));
 
   float sunShift=.13*clamp((1.3-asp)/.8,0.,1.);
-  vec2 sW=vec2(.790-sunShift,.765-.26*dusk);
-  vec2 sR=vec2(.835-sunShift,.655-.19*dusk);
+  vec2 sW=vec2(.790-sunShift,.6806-.26*dusk);
+  vec2 sR=vec2(.835-sunShift,.5827-.19*dusk);
   float dw=length((du-sW)*vec2(AS,1.));
   float dr=length((du-sR)*vec2(AS,1.));
   float sunDim=1.-dusk*.55;
@@ -1053,20 +1104,26 @@ vec3 sDune(vec2 uv){
   float h=h1(id);
   float star=smoothstep(.07,0.,length(f-(h2(id)-.5)*.7))*step(.982,h);
   star*=.7+.3*sin(T*2.2+h*90.);
-  skyC+=mix(vec3(.75,.86,1.),vec3(1.,.90,.75),h1(id+4.))*star*night*1.2*smoothstep(.62,.75,y);
+  skyC+=mix(vec3(.75,.86,1.),vec3(1.,.90,.75),h1(id+4.))*star*night*1.2*smoothstep(.551,.667,y);
 
   vec3 groundC=c*mix(vec3(1.),vec3(.36,.38,.52),dusk);
   c=mix(groundC,skyC,skyM);
 
+  // 卢克使用独立透明层，以中景深度整体移动，轮廓不随背景深度图拉伸
+  vec2 lu=clamp(base+M*.0012,.002,.998);
+  vec4 luke=texture2D(tv2,lu);
+  vec3 lukeC=luke.rgb*mix(vec3(1.),vec3(.36,.38,.52),dusk);
+  c=mix(c,lukeC,luke.a);
+
   float lampOn=smoothstep(.40,.85,dusk)*(.88+.12*sin(T*1.3));
-  float door=exp(-pow(length((du-vec2(.163,.440))*vec2(AS,1.)),2.)*2400.)*1.1
-            +exp(-pow(length((du-vec2(.163,.430))*vec2(AS,1.)),2.)*160.)*.16;
-  float win1=exp(-pow(length((du-vec2(.762,.415))*vec2(AS,1.)),2.)*3600.)*.8;
-  float win2=exp(-pow(length((du-vec2(.835,.400))*vec2(AS,1.)),2.)*3600.)*.7;
+  float door=exp(-pow(length((du-vec2(.163,.391))*vec2(AS,1.)),2.)*2400.)*1.1
+            +exp(-pow(length((du-vec2(.163,.383))*vec2(AS,1.)),2.)*160.)*.16;
+  float win1=exp(-pow(length((du-vec2(.762,.369))*vec2(AS,1.)),2.)*3600.)*.8;
+  float win2=exp(-pow(length((du-vec2(.835,.356))*vec2(AS,1.)),2.)*3600.)*.7;
   c+=vec3(1.,.72,.38)*(door+win1+win2)*lampOn;
 
   float drift=fbm3(vec2(du.x*7.-S*.22,du.y*46.));
-  float gM=smoothstep(.60,.52,y)*(1.-skyM);
+  float gM=smoothstep(.534,.463,y)*(1.-skyM);
   c+=mix(vec3(.60,.44,.34),vec3(.10,.12,.22),dusk)*drift*gM*.05;
 
   vec2 q=(uv-.5)*vec2(asp,1.);
@@ -1703,19 +1760,22 @@ const IMGS = [
   'film/blood_d.webp',
   'film/tatooine.webp',
   'film/tatooine_d.webp',
-  'film/joker.webp'
+  'film/joker.webp',
+  'film/endurance.webp',
+  'film/tatooine_luke.webp'
 ];
 const DEPTH_START = 10;
 const SCENE_TEX = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 6: 5, 7: 20, 8: 6, 9: 7, 10: 10, 11: 23 };
-const SCENE_TEX2 = { 4: 8, 7: 21 };
+const SCENE_TEX2 = { 4: 8, 5: 26, 7: 21, 11: 27 };
 const SCENE_DEPTH = { 0: 11, 1: 12, 2: 13, 3: 14, 4: 15, 6: 16, 7: 22, 8: 17, 9: 18, 10: 19, 11: 24 };
 const aspects = [
   16 / 9, 1600 / 680, 16 / 9, 16 / 9, 16 / 9, 1.6, 16 / 9, 16 / 9,
   16 / 9, 1.6, 16 / 9,
   16 / 9, 1600 / 680, 16 / 9, 16 / 9, 16 / 9, 1.6, 16 / 9, 16 / 9, 16 / 9,
   16 / 9, 16 / 9, 16 / 9,
-  2, 2,
-  1900 / 300
+  16 / 9, 16 / 9,
+  1900 / 300,
+  1, 16 / 9
 ];
 let ok = !!gl, progs = [], trans = null, fbos = [null, null], imgTex = [], imgEls = [];
 
@@ -1754,7 +1814,8 @@ function uploadImage(i) {
   const im = imgEls[i];
   if (!ok || !im || !im.complete || !im.naturalWidth || !imgTex[i]) return;
   gl.bindTexture(gl.TEXTURE_2D, imgTex[i]);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+  const fmt = i >= 26 ? gl.RGBA : gl.RGB;
+  gl.texImage2D(gl.TEXTURE_2D, 0, fmt, fmt, gl.UNSIGNED_BYTE, im);
   aspects[i] = im.naturalWidth / im.naturalHeight;
 }
 function initGL() {
@@ -1798,7 +1859,7 @@ IMGS.forEach((src, i) => {
   const im = new Image(); im.decoding = 'async';
   imgEls[i] = im;
   im.onload = () => { uploadImage(i); requestRender(); };
-  im.src = src + '?v=20';
+  im.src = src + '?v=21';
 });
 
 /* ── 尺寸与动态 Retina 超清渲染（DRS） ─── */
@@ -1997,6 +2058,7 @@ const railBtns = $$('.rail button');
 const aoEl = $('#aoTitle');
 let aoTimer = 0;
 const awEl = $('#awTitle');
+const cyberEggEl = $('#cyberEgg');
 let awTimer = 0;
 
 function setChrome(n) {
@@ -2013,6 +2075,7 @@ function setChrome(n) {
   }
   for (let k = 0; k < 8; k++) { trailXY[k * 2] = mouse.u; trailXY[k * 2 + 1] = mouse.v; trailAge[k] = 0; }
   if (n !== LAMP) { activeManuscript = -1; manuscriptEl.classList.remove('on'); }
+  if (n !== CYBER) cyberEggEl.classList.remove('on');
 }
 function caption(n, delay) {
   capEl.classList.add('off');
@@ -2238,7 +2301,7 @@ const chat = $('#chatBox'), txt = $('.txt', chat);
 const MSG = '我喜欢你';
 const ECHOES = [
   '风雪还没停', '那阵风吹过草海', '神之门的圣光还在', '太古屋里有回声',
-  '巨釜湖的灯灭了', '视界外的光', '枪响之后血幕垂落', '苍白血月升起来了', '倒悬虹落在云里',
+  '巨釜湖的灯灭了', '视界外的光', '枪响之后玻璃碎裂', '苍白血月升起来了', '倒悬虹落在云里',
   '夜之城的雨还在下', '总攻击的残影还在闪', '双日落进沙海了'
 ];
 const ASK = '你刚刚欲言又止想说什么？', SENT = '哈哈没事';
@@ -2284,6 +2347,11 @@ addEventListener('pointermove', e => {
   mouse.ty = -(e.clientY / innerHeight - .5) * 2;
   mouse.u = e.clientX / Math.max(1, innerWidth);
   mouse.v = 1 - e.clientY / Math.max(1, innerHeight);
+
+  if (cur === CYBER && !busy) {
+    const near = Math.hypot(mouse.u - .22, mouse.v - .62) < .11 && !body.classList.contains('zen');
+    cyberEggEl.classList.toggle('on', near);
+  }
 
   const dx = (e.clientX - lastPtrX) / Math.max(1, innerWidth);
   const dy = -(e.clientY - lastPtrY) / Math.max(1, innerHeight);
@@ -2465,7 +2533,7 @@ function interact(nx, ny, u = 0.5, v = 0.5) {
     impulseTarget = Math.min(1, impulseTarget + 0.5);
     dossier.firedBond = true;
     note(bondWashTarget > .5
-      ? '（枪响。红幕落下。）'
+      ? '（枪响。子弹击穿画面，玻璃碎裂。）'
       : '（血幕退去，枪管白圈恢复平静。再次点击可开枪。）', 2800);
     requestRender();
     return;

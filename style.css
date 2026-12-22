@@ -56,7 +56,7 @@ body.intro .zen-btn,body.s12 .zen-btn{opacity:0;pointer-events:none}
 body.s12 .to-works{opacity:0;pointer-events:none}
 
 /* 纯净观影模式（H 键切换） */
-body.zen .wm,body.zen .rail,body.zen .cap,body.zen .count,body.zen .hint,body.zen .to-works,body.zen .dilation,body.zen .ms-count,body.zen .mob-nav{
+body.zen .wm,body.zen .rail,body.zen .cap,body.zen .count,body.zen .hint,body.zen .to-works,body.zen .dilation,body.zen .ms-count,body.zen .mob-nav,body.zen .cyber-egg{
   opacity:0!important;pointer-events:none!important}
 body.zen .zen-btn{opacity:.35}
 body.zen .zen-btn:hover{opacity:1}
@@ -187,6 +187,14 @@ body.intro .count,body.s12 .count,body.intro .hint,body.s12 .hint,body.busy .hin
 .ao.go{opacity:1;animation:aoSlam .20s var(--out) both}
 @keyframes aoSlam{from{transform:translate(-50%,-50%) scale(3.4)}to{transform:translate(-50%,-50%) scale(1)}}
 .ao.off{opacity:0;transform:translate(-50%,-50%) scale(1.06)}
+
+/* ── 夜之城扫描彩蛋：无名小卒还是名扬天下（第 10 幕 Cyberpunk） ───────────────────────── */
+.cyber-egg{position:fixed;left:22%;top:30%;z-index:12;transform:translate(-50%,-50%);pointer-events:none;
+  text-align:center;font:400 clamp(13px,1.5vw,19px)/1.55 var(--song);letter-spacing:.2em;
+  color:#8df4ff;text-shadow:0 0 12px rgba(45,225,255,.85),0 0 34px rgba(255,45,120,.45);
+  opacity:0;transition:opacity .45s var(--ease)}
+.cyber-egg.on{opacity:1;animation:eggFlicker 2.4s steps(1) infinite}
+@keyframes eggFlicker{0%,92%,100%{opacity:1}93%{opacity:.4}95%{opacity:.9}97%{opacity:.55}}
 
 /* ── 作品与观察者异象档案 ───────────────────────── */
 #works{position:fixed;inset:0;z-index:30;overflow-y:auto;overscroll-behavior:contain;outline:none;background:var(--paper);
