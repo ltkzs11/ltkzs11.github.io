@@ -1,13 +1,34 @@
-影像来源 · Image credits
-本页为非商业的致敬页面。以下静帧截取自官方公开预告片，版权归各自权利人所有，如有不妥请联系移除。
-Stills below are taken from official public trailers and used as a non-commercial homage. All rights belong to their respective owners.
+影像来源 · Image & Motion Credits
+本页为非商业的致敬页面。以下静帧与微动片截取自官方公开预告片及商店媒体包，版权归各自权利人所有，如有不妥请联系移除。
+Stills and cinemagraph loops below are taken from official public trailers and press kits, used strictly as a non-commercial homage. All rights belong to their respective owners.
 
-snow.webp  Phantom Blade Zero（影之刃零）— © S-GAME
-wind.webp  Ghost of Tsushima（对马岛之魂）— © Sony Interactive Entertainment / Sucker Punch Productions
-           页面中以着色器重绘为印象派笔触
-gold.webp  Elden Ring（艾尔登法环）— © FromSoftware / Bandai Namco Entertainment
+snow.webp (+ snow_d.webp)      Phantom Blade Zero（影之刃零）— © S-GAME
+                               配合 2.5D 深度图视差与 Z 深度遮挡三层风雪
+wind.webp (+ wind_d.webp)      Ghost of Tsushima（对马岛之魂）— © Sony Interactive Entertainment / Sucker Punch Productions
+                               配合 2.5D 深度图视差并以着色器重绘为印象派油画笔触
+gold.webp (+ gold_d.webp)      Elden Ring: Shadow of the Erdtree（艾尔登法环：黄金树幽影）神之门官方画面 — © FromSoftware / Bandai Namco Entertainment
+                               配合 2.5D 深度图视差与深度遮挡体积圣光
+house.webp (+ house_d.webp)    Control Ultimate Edition（控制）— © Remedy Entertainment / 505 Games
+                               太古屋粗野主义大厅实景 + 长按撕开实时 3D 纯白灵界、倒悬黑金字塔与 3D 海伦德晶体
+lake.webp + lake_dark.webp     Alan Wake 2（心灵杀手 2）— © Remedy Entertainment / Epic Games Publishing
+(+ lake_d.webp)                双世界手电筒烧穿：表层巨釜湖雾夜松林 ↔ 暗界手电筒穿透揭示与 3 页隐藏手稿
+blood.webp + blood_moon.webp   Bloodborne（血源诅咒）— © Sony Interactive Entertainment / FromSoftware
+(+ blood_d.webp)               双世界灵视（Insight）揭示：雅南灰雾街巷 ↔ 撕开天幕现出苍白血月
+                               转场：三道灵视水银裂隙撕开现实
+bond.webp (+ bond_d.webp)      007（詹姆斯·邦德）— 经典枪管开场致敬 © Danjaq / EON Productions
+                               枪管白圈剪影缓慢推近 + 点击枪响白闪、血色帷幕自天幕垂落
+strand.webp (+ strand_d.webp)  Death Stranding Director's Cut（死亡搁浅）— © Kojima Productions / Sony Interactive Entertainment
+                               冰岛苔原山脊实景 + 倒悬虹、脐带细丝、时间雨与真 3D 深度图驱动 Odradek 地形等高线声纳
+                               转场：湿玻璃时间雨与橙色等高线自右向左扫描
+cyber.webp (+ cyber_d.webp)    Cyberpunk 2077（赛博朋克 2077）— © CD PROJEKT RED
+                               雨后露台实景：粉色全息 billboard 与霓虹招牌 + Kiroshi 义眼建筑线框扫描与黑墙侵入波
+                               转场：黑客帝国式绿色数字雨逐行解码显影
+p5r.webp (+ p5r_d.webp)        Persona 5 Royal（女神异闻录 5 皇家版）— © ATLUS / SEGA
+                               官方「THE SHOW'S OVER」终幕主视觉 + 漫画放射速度线与点击发动 ALL-OUT ATTACK 终结画面
+joker.webp                     Persona 5 Royal 雨宫莲总攻击 cut-in 面部条带（官方战斗画面）— © ATLUS / SEGA
+                               转场用：三片锯齿碎片猩红汇聚后展开终幕海报
 
-「视界」黑洞为程序实时绘制（史瓦西测地线光线弯曲），致敬《星际穿越》（© Paramount / Warner Bros.）。
-「双星落」为程序实时绘制，致敬《星球大战》（© Lucasfilm）中塔图因的双日落。
-「太古屋」为程序实时绘制（红毯办公室与悬浮的人），致敬《控制》（© Remedy Entertainment / 505 Games）。
-「灯」为程序实时绘制（窗、海与可拉动的灯绳），致敬《心灵杀手》（© Remedy Entertainment / Microsoft Game Studios）。
+「视界」黑洞为程序实时绘制（史瓦西测地线光线弯曲），永恒号为程序绘制的十二舱段环形飞船，致敬《星际穿越》（© Paramount / Warner Bros.）。
+tatooine.webp (+ tatooine_d.webp)  Star Wars: A New Hope（星球大战：新希望）塔图因双日落官方剧照 — © Lucasfilm
+                               卢克背影/圆顶农庄/湿气冷凝机实景 + 2.5D 深度视差、双日西沉星夜与农庄暖灯
+                               转场：猩红残影被横向风沙与热浪吹散
