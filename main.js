@@ -2,7 +2,7 @@
 'use strict';
 /* ============================================================
    聊天框战神 —— 一间白屋子，十二幕全幅沉浸画幕，海伦德与希斯共振转场。
-   0 风雪（影之刃零）  1 疾风（对马岛之魂）  2 赐福（艾尔登法环）
+   0 竹影（影之刃零）  1 疾风（对马岛之魂）  2 赐福（艾尔登法环）
    3 太古屋（控制）    4 灯（心灵杀手）      5 视界（星际穿越）
    6 枪口（007）       7 血月（血源诅咒）    8 倒悬虹（死亡搁浅）
    9 夜之城（赛博朋克 2077） 10 总攻击（女神异闻录 5 皇家版）
@@ -15,13 +15,13 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const body = document.body;
 
 const CAPS = [
-  ['风雪夜归人', '影之刃零', 'Snow falls. The blade returns.', '划动挥出墨刃割雪 · 点击出鞘寒芒'],
+  ['竹 影', '影之刃零', 'Ink leaves fall. The blade returns.', '划动挥出墨刃 · 点击出鞘寒芒'],
   ['千里快哉风', '对马岛之魂', 'A thousand miles of wind.', '拂动弯曲油画笔触 · 引动指引长风'],
   ['赐 福', '艾尔登法环', 'Grace, ahead.', '移动提灯照亮暗迹 · 点击锚定赐福指引'],
   ['太古屋', '控制', 'The Oldest House is bigger on the inside.', '长按画面 · 撕开纯白灵界与倒悬金字塔'],
   ['灯', '心灵杀手 2', "It's not a lake. It's an ocean.", '拉右侧灯绳 · 关灯用手电烧穿暗界寻字'],
   ['视 界', '星际穿越', 'Beyond the event horizon.', '拖拽画面 · 环绕黑洞轨道'],
-  ['枪 口', '007 · 詹姆斯·邦德', 'Bond. James Bond.', '点击开枪 · 白闪与血洗垂落'],
+  ['枪 口', '007 · 詹姆斯·邦德', 'Bond. James Bond.', '点击开枪 · 红幕落下'],
   ['血 月', '血源诅咒', 'Seek the Paleblood to transcend the hunt.', '拖拽或点击 · 提升灵视揭开苍白血月'],
   ['倒悬虹', '死亡搁浅', 'Tomorrow is in your hands.', '点击发射 Odradek 3D 地形等高线扫描'],
   ['夜之城', '赛博朋克 2077', 'Wake the f*** up, Samurai.', '移动 Kiroshi 义眼扫描 · 点击触发黑墙侵入'],
@@ -91,17 +91,25 @@ vec3 coverSharp(sampler2D s,float ta,vec2 uv,float z,vec2 pan,float amount){
 
 const SCENES = [
 `/* 0 风雪（影之刃零）：专属交互「墨刃割雪」—— 8 点水墨刀风轨迹 + 物理吹散雪花 + 点击出鞘寒芒（镜头沉稳，零雷同视差） */
+/* 墨竹叶：细长柳叶形，尖端收锋，叶脉留白，随风翻转飘落 */
 float flake(vec2 uv,float sc,float sp,float sz,float dr,float seed){
   float asp=R.x/R.y;
   vec2 p=uv*vec2(asp,1.)*sc;
-  p.y+=S*sp;
-  p.x+=S*sp*dr + sin(T*.4+p.y*.32+seed)*.22;
+  p.y+=S*sp*.8;
+  p.x+=S*sp*dr + sin(T*.35+p.y*.3+seed)*.3;
   vec2 id=floor(p), f=fract(p)-.5;
   float h=h1(id+seed);
-  vec2 o=(h2(id+seed+3.1)-.5)*.68;
-  vec2 d=rot(f-o,-.38);
-  d.x*=1.35; d.y*=.82;
-  return smoothstep(sz,sz*.15,length(d))*step(.44,h);
+  vec2 o=(h2(id+seed+3.1)-.5)*.5;
+  float spin=T*(.6+h*1.2)*(h>.7?1.:-1.)+h*6.28;
+  vec2 d=rot(f-o,-.7+sin(spin)*.9);
+  float flip=.35+.65*abs(cos(spin*.7));          // 翻面时叶片变窄
+  float L=sz*7.5, Wd=sz*1.5*flip;
+  float x=d.x/L;                                   // -1..1 沿叶长
+  float prof=Wd*pow(max(1.-x*x,0.),.75)*(1.-.35*smoothstep(-.2,1.,x)); // 基部略圆、尖端收锋
+  float edge=abs(d.y)-prof;
+  float m=(1.-smoothstep(-.004,.004,edge))*step(abs(x),1.);
+  float vein=exp(-abs(d.y)/(Wd*.09+1e-4))*.45*step(abs(x),.85);
+  return m*(1.-vein)*step(.62,h);
 }
 vec3 sSnow(vec2 uv){
   float asp=R.x/R.y;
@@ -157,10 +165,13 @@ vec3 sSnow(vec2 uv){
 
   // 三层 Z 深度遮挡风雪：刀风经过时将附近雪花向外卷散涡旋！
   vec2 snowWarp=uv - refrDir*.055;
-  float sFar=flake(snowWarp,16.,.88,.032,.56,1.)*.36*smoothstep(.58,.24,d);
-  float sMid=flake(snowWarp,8.6,.72,.038,.62,9.)*.54*smoothstep(.88,.48,d);
-  float sNear=flake(snowWarp,4.1,.52,.044,.68,21.)*.48;
-  c+=vec3(.94,.97,1.)*(sFar+sMid+sNear)*(.86+.14*sin(T*.25)+wakePush*.35);
+  float sFar=flake(snowWarp,11.,.5,.026,.9,1.)*.42*smoothstep(.58,.24,d);
+  float sMid=flake(snowWarp,6.2,.42,.03,1.,9.)*.66*smoothstep(.88,.48,d);
+  float sNear=flake(snowWarp,3.,.34,.034,1.1,21.)*.86;
+  vec3 ink=vec3(.012,.018,.022);
+  c=mix(c,ink+c*.12,clamp(sFar,0.,1.)*.55);
+  c=mix(c,ink+c*.08,clamp(sMid,0.,1.)*.78);
+  c=mix(c,ink,clamp(sNear,0.,1.)*.92);
   return aces(c*1.05);
 }
 void main(){ gl_FragColor=vec4(sSnow(gl_FragCoord.xy/R),1.); }
@@ -696,30 +707,37 @@ vec3 sHole(vec2 uv){
   float flare=exp(-abs(pr.y)*20.)*exp(-abs(pr.x+.18)*2.5)*(.12+U*.06);
   col+=vec3(1.,.70,.38)*flare;
 
-  // 永恒号：十二舱段组成的细环，在远处安静巡航，不抢夺黑洞主体
-  vec2 ec=vec2(asp<1.?.115:.47,asp<1.?.35:.28);
-  ec+=vec2(sin(T*.07)*.004,cos(T*.05)*.003);
-  vec2 eq=rot(pr-ec,-.20);
-  eq.y*=1.42;
-  float er=asp<1.?.034:.050;
-  float ed=length(eq);
-  float ea=atan(eq.y,eq.x)+T*.045;
-  float moduleCell=abs(fract(ea/6.2831853*12.+.5)-.5);
-  float modules=1.-smoothstep(.34,.43,moduleCell);
-  float body=(1.-smoothstep(er*.11,er*.18,abs(ed-er)))*modules;
-  float rail=exp(-pow((ed-er)/(er*.045),2.));
-  float lit=.30+.70*pow(.5+.5*cos(ea-.9),1.4);
-  col+=vec3(.50,.57,.63)*body*(.22+.52*lit);
-  col+=vec3(.90,.94,1.)*rail*(.12+.20*lit);
-  float beacon=pow(max(cos(ea*3.-T*.35),0.),42.)*body;
-  col+=vec3(.28,.52,1.)*beacon*.22;
+  // 远航者：一艘原创的纺锤形长舰，侧光勾出轮廓，尾焰拖出一道淡光，在远处缓慢掠过
+  vec2 ec=vec2(asp<1.?.12:.45,asp<1.?.34:.27);
+  ec+=vec2(sin(T*.06)*.006,cos(T*.045)*.003);
+  float sz=asp<1.?.75:1.;
+  vec2 eq=rot(pr-ec,-.16)/sz;                    // x 沿舰体，船头朝右
+  float pxs=1.5/R.y/sz;
+  float hull=length(eq*vec2(1.,5.2))-.052;          // 纺锤主体
+  float bridge=length((eq-vec2(.018,.006))*vec2(1.6,6.))-.022;   // 舰桥隆起
+  vec2 fq=eq-vec2(-.038,0.); fq.y=abs(fq.y);
+  float fin=max(max(-fq.x-.012,fq.x-.006),fq.y-.024+fq.x*.9);  // 尾部斜鳍
+  float bay=max(abs(eq.x+.004)-.012,abs(eq.y)-.0035);           // 中段舱环
+  float sd=min(min(hull,bridge),min(fin,bay-.0015));
+  float shape=1.-smoothstep(-pxs,pxs,sd);
+  float rimL=1.-smoothstep(0.,pxs*2.5,abs(sd+pxs*1.2));
+  float lit=smoothstep(-.01,.012,eq.y+eq.x*.08);             // 上沿受吸积盘照亮
+  vec3 shipC=vec3(.05,.055,.065)+vec3(.55,.6,.66)*lit*.35;
+  col=mix(col,shipC,shape*.96);
+  col+=vec3(1.,.82,.55)*rimL*lit*.55*shape;
+  float win=step(abs(eq.y-.0035),.0012)*step(abs(fract(eq.x*140.)-.5),.18)*step(abs(eq.x-.004),.03);
+  col+=vec3(.75,.85,1.)*win*shape*.5;
+  vec2 tq=eq-vec2(-.056,0.);
+  float flame=exp(-length(tq*vec2(1.,3.))*90.);
+  float trail=exp(-abs(tq.y)*700.)*smoothstep(0.,-.3,tq.x)*exp(tq.x*7.)*(1.-shape);
+  col+=vec3(.45,.65,1.)*(flame*1.4+trail*.18);
 
   col=aces(col*.60);
   return pow(col,vec3(.4545));
 }
 void main(){ gl_FragColor=vec4(sHole(gl_FragCoord.xy/R),1.); }
 `,
-`/* 6 枪口（007 · 詹姆斯·邦德）：经典枪管白圈剪影缓慢推近 + 点击枪响白闪，血色帷幕自天幕垂落 */
+`/* 6 枪口（007 · 詹姆斯·邦德）：经典枪管白圈剪影缓慢推近 + 点击枪响白闪，红色丝绒幕布落下 */
 vec3 sBond(vec2 uv){
   float asp=R.x/R.y;
   vec2 p=(uv-.5)*vec2(asp,1.);
@@ -741,17 +759,21 @@ vec3 sBond(vec2 uv){
   c+=vec3(1.)*star*flash*.85;
 
   // 血色帷幕自天幕垂落：红幕底边随 G 缓缓降下，边缘带撕裂状滴痕
-  float fallTop=mix(1.42,.58,smoothstep(.06,.96,wash));
-  float nTear=fbm(vec2(uv.x*6.2,uv.y*1.4)+vec2(S*.11,-T*.05))*.12;
-  float wm=smoothstep(fallTop+.02+nTear,fallTop+.16+nTear,uv.y);
-  float drip=fbm(vec2(uv.x*14.,uv.y*2.6)+T*.30);
-  float tendrils=smoothstep(fallTop+.08,fallTop+.30,uv.y)*smoothstep(.60,.15,drip);
-  vec3 blood=vec3(.62,.015,.02)*.92;
-  c=mix(c,blood,wm*.92);
-  c=mix(c,blood*.72,tendrils*.55*wm);
-
-  // 血幕受枪口余晖微光映照
-  c+=vec3(.30,.02,.02)*wm*smoothstep(.5,0.,fr)*flash*.6;
+  // 红色丝绒幕布自上而下落下：竖向褶皱、明暗起伏、底边一道受光的金色流苏
+  float drop=1.-smoothstep(.0,1.,wash);             // 1=收起在画面上方，0=完全落下
+  float sway=sin(uv.x*3.1+T*.6)*.012*wash;
+  float hem=drop*1.06-.03+sway+sin(uv.x*26.)*.004;  // 幕布底边高度
+  float pleat=uv.x*asp*11.+sin(uv.y*2.+uv.x*4.)*.35;
+  float fold=.5+.5*cos(pleat*6.2831);
+  float fold2=.5+.5*cos(pleat*6.2831*2.3+1.3);
+  vec3 vel=vec3(.42,.02,.035)*(.35+.85*pow(fold,1.6))+vec3(.18,.01,.015)*fold2*.4;
+  vel*=.75+.25*smoothstep(0.,.6,uv.y);
+  vel+=vec3(.9,.25,.2)*pow(fold,14.)*.18;          // 褶峰高光
+  float onCurtain=smoothstep(hem-.004,hem+.004,uv.y);
+  c=mix(c,vel,onCurtain);
+  float fringe=exp(-pow((uv.y-hem-.012)/.009,2.))*(.6+.4*step(.5,fract(uv.x*asp*90.)));
+  c=mix(c,vec3(.78,.55,.22)*(.6+.6*fold),fringe*step(.001,wash)*.85);
+  c*=1.-.45*exp(-pow((uv.y-hem+.02)/.03,2.))*(1.-onCurtain)*step(.001,wash);   // 幕布在画面上的投影
 
   c*=1.-.20*pow(length(p*vec2(.80,1.)),2.);
   return aces(c*1.04);
@@ -996,7 +1018,7 @@ vec3 sDune(vec2 uv){
   float z=1.0+.012*(.5+.5*sin(T*.03));
   float narrow=clamp((1.6-asp)/1.1,0.,1.);
   vec2 pan=vec2(.02+.10*narrow,0.);
-  vec2 du=depthUV(AS,uv,z,pan,.012);
+  vec2 du=depthUV(AS,uv,z,pan,.004);   // 视差压低，人物不再像抠图一样单独漂移
   float d=texture2D(td,du).r;
   float skyM=smoothstep(.59,.61,du.y)*(1.-smoothstep(.34,.48,d));
 
@@ -1412,11 +1434,13 @@ vec3 trBarrel(vec2 uv,float p){
 }
 
 // K=12：P5R 总攻击切入 —— 雨宫莲半张脸三片锯齿碎片从猩红底汇聚，再展开官方终幕海报
-float sdJokerShard(vec2 q){
-  float teeth=(abs(fract(q.x*7.)-.5)*2.-.6)*.055+(abs(fract(q.x*17.+.3)-.5)*2.-.5)*.02;
-  float dx=abs(q.x)-.78;
-  float dy=abs(q.y)-(.16+teeth);
-  return max(dx,dy);
+// 斜切玻璃碎片：直边、两端斜削成尖角，没有规则锯齿
+float sdJokerShard(vec2 q,float fi){
+  float a=(h1(vec2(fi,7.))-.5)*.9, b=(h1(vec2(fi,9.))-.5)*.9;
+  float ends=max(q.x-.80+q.y*(1.1+a), -q.x-.80-q.y*(1.1+b));
+  float topE=q.y-(.17+q.x*(.03+.03*a));
+  float botE=-q.y-(.17-q.x*(.03+.03*b));
+  return max(ends,max(topE,botE));
 }
 vec3 trJoker(vec2 uv,float p){
   float asp=R.x/R.y;
@@ -1443,14 +1467,17 @@ vec3 trJoker(vec2 uv,float p){
     vec2 off=vec2(fi==1.?1.9:-1.8,fi==0.?.55:(fi==1.?-.35:-.6))*(1.-te);
     float rotA=(fi-1.)*.6*(1.-te)-.10;
     vec2 q=rot(q0/zoom-off,rotA)/sc;
-    float lo=-.16+fi*.10667, hi=lo+.10667;
-    float band=smoothstep(lo-aa,lo+aa,q.y)*(1.-smoothstep(hi-aa,hi+aa,q.y));
+    float tilt=.32;                                   // 碎片之间的裂缝是斜的
+    float qy=q.y-q.x*tilt;
+    float lo=-.20+fi*.13333, hi=lo+.13333;
+    float band=(fi<.5?1.:smoothstep(lo-aa,lo+aa,qy))*(fi>1.5?1.:1.-smoothstep(hi-aa,hi+aa,qy));
     float alpha=smoothstep(0.,.06,t);
-    float sd=sdJokerShard(q);
+    float sd=sdJokerShard(q,fi);
     float interior=(1.-smoothstep(-aa,aa,sd))*band*alpha;
     vec2 tu=vec2(.5+q.x/1.56*.711,.5+q.y/.32);
     vec3 face=texture2D(tv,clamp(tu,.002,.998)).rgb;
-    scene=mix(scene,face,interior);
+    float sheen=exp(-abs(q.x*.6+q.y-.05+fi*.07)*30.)*.18;   // 玻璃面上一道斜向反光
+    scene=mix(scene,face+sheen,interior);
     float frameM=smoothstep(-.022-aa,-.022+aa,sd)*(1.-smoothstep(.004,.004+aa*2.,sd))*band*alpha;
     scene=mix(scene,vec3(.97,.96,.95),frameM);
   }
@@ -1681,7 +1708,7 @@ const IMGS = [
 const DEPTH_START = 10;
 const SCENE_TEX = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 6: 5, 7: 20, 8: 6, 9: 7, 10: 10, 11: 23 };
 const SCENE_TEX2 = { 4: 8, 7: 21 };
-const SCENE_DEPTH = { 0: 10, 1: 11, 2: 12, 3: 13, 4: 14, 6: 15, 7: 22, 8: 16, 9: 17, 10: 19, 11: 24 };
+const SCENE_DEPTH = { 0: 11, 1: 12, 2: 13, 3: 14, 4: 15, 6: 16, 7: 22, 8: 17, 9: 18, 10: 19, 11: 24 };
 const aspects = [
   16 / 9, 1600 / 680, 16 / 9, 16 / 9, 16 / 9, 1.6, 16 / 9, 16 / 9,
   16 / 9, 1.6, 16 / 9,
@@ -1771,7 +1798,7 @@ IMGS.forEach((src, i) => {
   const im = new Image(); im.decoding = 'async';
   imgEls[i] = im;
   im.onload = () => { uploadImage(i); requestRender(); };
-  im.src = src + '?v=19';
+  im.src = src + '?v=20';
 });
 
 /* ── 尺寸与动态 Retina 超清渲染（DRS） ─── */
@@ -2438,7 +2465,7 @@ function interact(nx, ny, u = 0.5, v = 0.5) {
     impulseTarget = Math.min(1, impulseTarget + 0.5);
     dossier.firedBond = true;
     note(bondWashTarget > .5
-      ? '（枪响。血色帷幕自枪管天幕垂落——经典 007 开场。）'
+      ? '（枪响。红幕落下。）'
       : '（血幕退去，枪管白圈恢复平静。再次点击可开枪。）', 2800);
     requestRender();
     return;

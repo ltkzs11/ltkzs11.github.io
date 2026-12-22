@@ -161,28 +161,18 @@ body.intro .mob-nav,body.s12 .mob-nav{opacity:0;pointer-events:none}
 body.intro .count,body.s12 .count,body.intro .hint,body.s12 .hint,body.busy .hint{opacity:0}
 
 /* ── 心灵杀手转场标题卡：Remedy 式纯白巨字砸屏（第 5 幕 灯） ───────────────────────── */
-.aw{position:fixed;left:50%;top:44%;z-index:13;transform:translate(-50%,-50%);pointer-events:none;
-  display:flex;flex-direction:column;align-items:center;opacity:0;visibility:hidden}
-.aw b{font:900 clamp(44px,14.5vw,235px)/1 "Arial Black","Impact","Helvetica Neue",sans-serif;
-  color:#fff;letter-spacing:.02em;white-space:nowrap;
-  text-shadow:0 0 42px rgba(255,255,255,.60),0 6px 54px rgba(0,0,0,.85)}
-.aw.go{visibility:visible;animation:awSlam 2.65s both}
-.aw.go::before{content:"";position:fixed;inset:0;z-index:-1;background:#000;pointer-events:none;
-  animation:awDim 2.65s both}
-@keyframes awSlam{
-  0%{opacity:0;transform:translate(-50%,-50%) scale(3.1);filter:blur(26px);letter-spacing:.22em}
-  18%{opacity:1;transform:translate(-50%,-50%) scale(1);filter:blur(0);letter-spacing:.02em}
-  24%{transform:translate(-50%,-50%) scale(1.025)}
-  30%{transform:translate(-50%,-50%) scale(1)}
-  72%{opacity:1;transform:translate(-50%,-50%) scale(1.03)}
-  100%{opacity:0;transform:translate(-50%,-50%) scale(1.06);filter:blur(4px)}
-}
-@keyframes awDim{
-  0%{opacity:0}
-  16%{opacity:.88}
-  52%{opacity:.88}
-  100%{opacity:0}
-}
+.aw{position:fixed;inset:0;z-index:13;pointer-events:none;opacity:0;visibility:hidden;background:#000}
+.aw b{position:absolute;left:0;right:0;text-align:center;
+  font:900 clamp(56px,17vw,280px)/.9 "Arial Black","Impact","Helvetica Neue",sans-serif;
+  color:#fff;letter-spacing:.04em;white-space:nowrap}
+.aw .aw-top{bottom:calc(50% + 2vh)}
+.aw .aw-bot{top:calc(50% + 2vh)}
+.aw.go{visibility:visible;animation:awDim 2.65s both}
+.aw.go .aw-top{animation:awTop 2.65s both}
+.aw.go .aw-bot{animation:awBot 2.65s both}
+@keyframes awDim{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes awTop{0%{opacity:0;transform:translateY(-6vh)}16%{opacity:1;transform:none}74%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-2vh)}}
+@keyframes awBot{0%{opacity:0;transform:translateY(6vh)}20%{opacity:1;transform:none}74%{opacity:1;transform:none}100%{opacity:0;transform:translateY(2vh)}}
 
 /* ── 总攻击终幕标题卡（第 10 幕 P5R） ───────────────────────── */
 .ao{position:fixed;left:50%;top:46%;z-index:13;transform:translate(-50%,-50%) scale(1.06);pointer-events:none;
